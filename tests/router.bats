@@ -1,0 +1,113 @@
+#!/usr/bin/env bats
+# Bats test suite for the Guided Model Router v2 scripts (bin/classify.sh, bin/log-dispatch.sh,
+# bin/router-stats.sh). Hermetic: every test that touches the filesystem uses its own temp dir
+# under $BATS_TMPDIR and never writes into the repo or the real ~/.claude ledger.
+
+setup() {
+  ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  export CLAUDE_PLUGIN_ROOT="$ROOT"
+}
+
+# --- classify.sh: CLI mode, one test per tier -------------------------------------------------
+
+@test "classify: search tier" {
+  run "$ROOT/bin/classify.sh" --prompt "where is the auth token validated"
+  [ "$status" -eq 0 ]
+  [ "$output" = "search" ]
+}
+
+@test "classify: mechanical tier" {
+  run "$ROOT/bin/classify.sh" --prompt "rename the variable userId to accountId across auth.ts"
+  [ "$status" -eq 0 ]
+  [ "$output" = "mechanical" ]
+}
+
+@test "classify: standard tier" {
+  run "$ROOT/bin/classify.sh" --prompt "implement a new /health endpoint and add tests for it"
+  [ "$status" -eq 0 ]
+  [ "$output" = "standard" ]
+}
+
+@test "classify: hard tier" {
+  run "$ROOT/bin/classify.sh" --prompt "why does checkout occasionally hit a race condition under load"
+  [ "$status" -eq 0 ]
+  [ "$output" = "hard" ]
+}
+
+@test "classify: complex tier" {
+  run "$ROOT/bin/classify.sh" --prompt "think hard: rearchitect the whole billing system from scratch"
+  [ "$status" -eq 0 ]
+  [ "$output" = "complex" ]
+}
+
+@test "classify: ambiguous (too short / no signal)" {
+  run "$ROOT/bin/classify.sh" --prompt "hi"
+  [ "$status" -eq 0 ]
+  [ "$output" = "ambiguous" ]
+}
+
+# --- classify.sh: fail-open on malformed hook stdin -------------------------------------------
+
+@test "classify: fail-open on malformed JSON stdin (hook mode)" {
+  run bash -c "printf 'not json' | '$ROOT/bin/classify.sh'"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+# --- classify.sh: hook mode emits additionalContext -------------------------------------------
+
+@test "classify: hook mode emits additionalContext for a routable prompt" {
+  run bash -c "printf '%s' '{\"prompt\":\"implement a new /health endpoint and add tests for it\"}' | '$ROOT/bin/classify.sh'"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"additionalContext"* ]]
+}
+
+# --- log-dispatch.sh: isolated ledger via temp CLAUDE_PLUGIN_ROOT -----------------------------
+
+@test "log-dispatch: Explore Task dispatch appends a search-tier ledger line" {
+  local tmproot="$BATS_TMPDIR/router-root-$$-$RANDOM"
+  local ledger="$tmproot/ledger.jsonl"
+  mkdir -p "$tmproot/config"
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  jq --arg lp "$ledger" '.telemetry.ledger_path = $lp' "$ROOT/config/router.config.json" \
+    > "$tmproot/config/router.config.json"
+
+  run bash -c "CLAUDE_PLUGIN_ROOT='$tmproot' '$ROOT/bin/log-dispatch.sh' <<< '{\"session_id\":\"s1\",\"tool_name\":\"Task\",\"tool_input\":{\"subagent_type\":\"Explore\"}}'"
+  [ "$status" -eq 0 ]
+  [ -f "$ledger" ]
+  grep -q '"tier":"search"' "$ledger"
+
+  rm -rf "$tmproot"
+}
+
+@test "log-dispatch: non-subagent tool input writes nothing and exits 0" {
+  local tmproot="$BATS_TMPDIR/router-root-$$-$RANDOM"
+  local ledger="$tmproot/ledger.jsonl"
+  mkdir -p "$tmproot/config"
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  jq --arg lp "$ledger" '.telemetry.ledger_path = $lp' "$ROOT/config/router.config.json" \
+    > "$tmproot/config/router.config.json"
+
+  run bash -c "CLAUDE_PLUGIN_ROOT='$tmproot' '$ROOT/bin/log-dispatch.sh' <<< '{\"session_id\":\"s1\",\"tool_name\":\"Bash\"}'"
+  [ "$status" -eq 0 ]
+  [ ! -f "$ledger" ]
+
+  rm -rf "$tmproot"
+}
+
+# --- router-stats.sh: cheaper-model transcript reports positive savings -----------------------
+
+@test "router-stats: --json reports totals.saved > 0 for a cheaper-model transcript" {
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  local transcript="$BATS_TMPDIR/transcript-$$-$RANDOM.jsonl"
+  local ledger="$BATS_TMPDIR/ledger-$$-$RANDOM.jsonl"
+  printf '%s\n' '{"message":{"model":"claude-haiku-4-5","usage":{"input_tokens":40000,"output_tokens":8000}}}' \
+    > "$transcript"
+
+  run "$ROOT/bin/router-stats.sh" --transcript "$transcript" --ledger "$ledger" --json
+  [ "$status" -eq 0 ]
+  saved="$(printf '%s' "$output" | jq -r '.totals.saved')"
+  [ "$(echo "$saved > 0" | bc -l 2>/dev/null || awk -v s="$saved" 'BEGIN{print (s>0)}')" = "1" ]
+
+  rm -f "$transcript" "$ledger"
+}

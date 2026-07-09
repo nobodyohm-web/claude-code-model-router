@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Guided Model Router config",
+  "type": "object",
+  "required": ["version", "tiers"],
+  "properties": {
+    "version": { "type": "integer" },
+    "profile": { "enum": ["quality-first", "balanced", "max-savings"] },
+    "locale": { "type": "string", "description": "stub locale, e.g. en or fr" },
+    "classifier": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "haiku_fallback": { "type": "boolean", "description": "classify ambiguous prompts with one tiny Haiku call (needs ANTHROPIC_API_KEY)" },
+        "fallback_model": { "type": "string" },
+        "min_prompt_chars": { "type": "integer", "description": "prompts shorter than this abstain" },
+        "confidence_margin": { "type": "integer", "description": "min lead of top tier over runner-up to decide without fallback" },
+        "inject_hint": { "type": "boolean" }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "ledger_path": { "type": "string" }
+      }
+    },
+    "tiers": {
+      "type": "object",
+      "description": "canonical tier keys: search, mechanical, standard, hard, complex",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["agent", "model"],
+        "properties": {
+          "label": { "type": "string" },
+          "agent": { "type": "string" },
+          "model": { "type": "string" },
+          "effort": { "enum": ["low", "medium", "high", "xhigh", "max"] }
+        }
+      }
+    },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "model": { "type": "string" },
+          "effortLevel": { "enum": ["low", "medium", "high", "xhigh", "max"] },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "baseline_model": { "type": "string", "description": "the 'what if everything ran here' baseline for savings estimates" }
+      }
+    },
+    "pricing_usd_per_mtok": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "input": { "type": "number" },
+          "output": { "type": "number" }
+        }
+      }
+    }
+  }
+}

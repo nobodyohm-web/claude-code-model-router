@@ -12,6 +12,9 @@ is genuinely hard. All four models and all four effort levels are in play.
 
 ## The ladder (cheap → flagship)
 
+Model names below are illustrative; the actual model IDs, effort levels, and agent bindings are
+configured per-tier in `config/router.config.json` — edit there, not here.
+
 | Tier | Model · effort | Delegation target | Job |
 |------|----------------|-------------------|-----|
 | 1 | **Haiku 4.5** · low | `Explore`, `quick-haiku` | Broad read-only search; fully-specified mechanical edits; renames; formatting; running one known command; extracting a value; one-file "what does this do". |
@@ -35,6 +38,24 @@ stretch — not a standing default.
    when you want it to run in parallel with other work.
 5. **Genuinely complex / novel / ambiguous, OR a lower tier just failed?** → **Fable** via
    `deep-fable`. See escalation triggers below.
+
+## The active layer (v2)
+
+This policy isn't just guidance anymore — two hooks make it live:
+
+- **Routing hint (`UserPromptSubmit`)** — `bin/classify.sh` runs local heuristics
+  (`config/rules.json`) on every prompt and injects a one-line tier suggestion into context, with
+  an optional small Haiku call for ambiguous cases. It is **advisory, not enforcement**: the pinned
+  subagents above are still what actually restricts the model. It is also **fail-open** — if
+  classification errors or times out, the turn proceeds unhinted, never blocked.
+- **Telemetry (`PreToolUse(Task)`)** — `bin/log-dispatch.sh` logs every subagent dispatch to
+  `~/.claude/router/dispatches.jsonl`. Run **`/router-stats`** for a report: dispatches per tier,
+  actual tokens/cost per model, and estimated $ saved vs. an all-Opus baseline — evidence the
+  routing is working, not just a claim.
+- **Config, not prose** — tier→model mapping, effort levels, profiles (quality-first / balanced /
+  max-savings), classifier knobs, and pricing all live in `config/router.config.json` (classifier
+  signals in `config/rules.json`). To change a model, edit the config — model names elsewhere in
+  this document are illustrative, the config is authoritative.
 
 ## Escalate UP to Fable when ≥1 holds
 
@@ -114,14 +135,16 @@ opt-in only ("ultracode" or a direct request).
 
 ## Changing the posture (one line each)
 
-Current default is **quality-first**. To rebalance the *main* model, edit `~/.claude/settings.json`
-(or use the session command):
+Current default profile is **quality-first**, defined under `profiles.quality-first` in
+`config/router.config.json` (mirrored to `~/.claude/settings.json` for the *main* model). The three
+profiles — `quality-first`, `balanced`, `max-savings` — and their `model`/`effortLevel` values live
+in that config, not in this doc:
 
-- **Quality-first (current):** `"model": "opus[1m]"`, `"effortLevel": "high"` — Opus orchestrates,
-  delegates down, escalates to Fable.
-- **Balanced / cheaper:** `"model": "sonnet[1m]"`, `"effortLevel": "medium"` — Sonnet orchestrates,
-  Opus becomes the "hard" delegation tier, Fable for complex. (`/model sonnet[1m]` + `/effort medium`)
-- **Max token savings:** `"model": "haiku"`, `"effortLevel": "low"` — Haiku pilots and delegates
-  almost everything upward. Weaker orchestration.
+- **Quality-first (current):** Opus orchestrates, delegates down, escalates to Fable.
+- **Balanced / cheaper:** Sonnet orchestrates, Opus becomes the "hard" delegation tier, Fable for
+  complex.
+- **Max token savings:** Haiku pilots and delegates almost everything upward. Weaker orchestration.
 
-The tiered agents and this policy are unchanged across postures — only the starting rung moves.
+To switch, set `profile` in `config/router.config.json` (or use `/model` + `/effort` for a
+session-only override). The tiered agents and this policy are unchanged across postures — only the
+starting rung moves.
