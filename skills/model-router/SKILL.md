@@ -1,6 +1,6 @@
 ---
 name: model-router
-description: The full model/effort routing policy behind the triage table — how to pick the cheapest sufficient tier, when to delegate down, and when to escalate to Fable. Consult for any non-trivial routing decision, after a tier fails, or when fanning out parallel work.
+description: Use when making any non-trivial model/effort routing decision, after a tier fails, or when fanning out parallel work — the full triage policy: pick the cheapest sufficient tier, delegate down, escalate to Fable.
 ---
 
 # Model & effort router
