@@ -80,6 +80,30 @@ everything inline on the flagship main.
   requires explicit opt-in ("ultracode" or a direct request) — reach for it only when the user asks
   for that scale.
 
+## Decomposition & integration (orchestrator pattern)
+
+For a task too big or too mixed for one tier, the ORCHESTRATOR (the main model — the conductor) does
+the split, not a worker. Decomposition and integration always live at the top; workers receive
+slices sized to their tier.
+
+1. **Split** — break the task into independent slices; size each: hardest/novel -> `deep-fable`,
+   hard-but-known -> `deep-opus`, standard -> `worker-sonnet`, mechanical -> `quick-haiku`.
+2. **Fan out in parallel** — dispatch the slices concurrently in ONE turn; mixed tiers in the same
+   batch is fine (each agent call targets its own model). If slices edit the SAME files, give each
+   agent `isolation: worktree` so parallel edits don't clobber.
+3. **Verify** — validate each returned slice against its acceptance check. For a high-stakes slice,
+   spawn an independent verifier (a fresh agent prompted to REFUTE the result) — don't self-certify.
+4. **Integrate** — the main stitches the verified slices together; it holds the full context, so
+   integration belongs here, never inside a worker.
+
+Do NOT nest orchestration inside a worker (a `deep-fable` that itself spawns sub-agents): nesting is
+depth-capped and you would pay flagship rates for coordination the orchestrator does for free. Fable
+gets the hardest SLICE, not the conductor's baton.
+
+When the decompose -> parallel -> verify -> synthesize flow must be deterministic and repeatable
+across many items (a migration, a broad audit), that is the **Workflow** tool, not ad-hoc dispatch —
+opt-in only ("ultracode" or a direct request).
+
 ## Anti-patterns (these defeat the point)
 
 - Delegating a single trivial edit or grep the main finishes in one step — the spawn overhead then costs more than it saves; batch bulk/parallel work to Haiku, but do genuine one-offs inline.
