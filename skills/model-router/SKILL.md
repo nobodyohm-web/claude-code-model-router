@@ -1,0 +1,103 @@
+---
+name: model-router
+description: The full model/effort routing policy behind the triage table — how to pick the cheapest sufficient tier, when to delegate down, and when to escalate to Fable. Consult for any non-trivial routing decision, after a tier fails, or when fanning out parallel work.
+---
+
+# Model & effort router
+
+Quality-first, but well-tuned: the main model (Opus 4.8, `high` effort) reasons strongly by
+default, yet routes every task to the **cheapest tier that still meets the quality bar** and uses
+the **matching effort** — so Opus is never burned on trivial work, and Fable is reserved for what
+is genuinely hard. All four models and all four effort levels are in play.
+
+## The ladder (cheap → flagship)
+
+| Tier | Model · effort | Delegation target | Job |
+|------|----------------|-------------------|-----|
+| 1 | **Haiku 4.5** · low | `Explore`, `quick-haiku` | Broad read-only search; fully-specified mechanical edits; renames; formatting; running one known command; extracting a value; one-file "what does this do". |
+| 2 | **Sonnet 5** · medium | `worker-sonnet` | Standard implementation, refactor within a known pattern, write/fix tests, self-contained chunks — especially in parallel/background. |
+| 3 | **Opus 4.8** · high | *inline (main)* or `deep-opus` in parallel | Hard-but-well-posed reasoning: subtle multi-file bugs, non-trivial refactors, performance, architecture with a knowable answer. |
+| 4 | **Fable 5** · xhigh | `deep-fable` | The escalation tier: genuinely complex, novel, ambiguous, open-ended, cross-cutting; or anything a lower tier already failed. |
+
+`max` effort exists as a manual, session-only override (`/effort max`) for an exceptionally hard
+stretch — not a standing default.
+
+## Decision procedure (run per task)
+
+1. **Trivial & fully specified?** (grep, rename, format, one-file edit, known command) → **Haiku**
+   via `quick-haiku`, or `Explore` if it's a search. Don't do it inline on Opus.
+2. **Broad discovery across many files / unknown naming?** → **Haiku** via `Explore` (returns
+   `file:line` conclusions, not dumps) before spending a stronger model on the real work.
+3. **Standard coding of moderate size, self-contained?** → **Sonnet** via `worker-sonnet`,
+   especially if it can run in the background while you do something else. Fan out several when
+   the chunks are independent.
+4. **Hard but well-posed reasoning?** → handle **inline** (you are Opus), or dispatch `deep-opus`
+   when you want it to run in parallel with other work.
+5. **Genuinely complex / novel / ambiguous, OR a lower tier just failed?** → **Fable** via
+   `deep-fable`. See escalation triggers below.
+
+## Escalate UP to Fable when ≥1 holds
+
+- Open-ended design with no established pattern to follow; the "right answer" isn't knowable up front.
+- Deep multi-step reasoning, or many interacting constraints that must be held at once.
+- A subtle root-cause hunt that a cheaper tier already attempted and got wrong.
+- The user signals difficulty ("think hard", "this is tricky", "you keep getting this wrong").
+- Any tier has **failed once** — escalate, do **not** retry the same tier on the same problem.
+
+## Delegate DOWN (protect Opus budget) when
+
+- The work is mechanical, well-specified, or in-pattern → Sonnet/Haiku, not inline Opus.
+- It's a bulk of similar small edits → batch to `quick-haiku` (or fan out to workers).
+- It's a self-contained slice that can proceed independently → `worker-sonnet` in the background.
+
+## Escalation protocol (failure handling)
+
+- **Never retry the same tier that just failed.** Move up a rung.
+- Before the stronger tier redoes the work, have it **diagnose why the previous attempt failed** —
+  don't walk the same path with a bigger model.
+- After escalating and succeeding, that's the tier for that *class* of task going forward in the
+  session — don't drop back down and re-fail.
+
+## Parallelism & supervision
+
+Independent subtasks run concurrently: dispatch several agents in ONE turn (multiple tool calls in
+one message) and they execute in parallel, not serially. This is both faster and cheaper than doing
+everything inline on the flagship main.
+
+- **Haiku scout swarm** — for a broad hunt, fire N `Explore` (Haiku) agents at once, each scoped to
+  a different area or naming convention. The MAIN model (the strong one) is the supervisor: it
+  collects the `file:line` conclusions and decides the next move. This is the cheap-search-at-scale
+  pattern the user asked for.
+- **Worker fan-out** — split independent implementation chunks across several `worker-sonnet` (and
+  `deep-opus`) agents running at once; the main integrates the results.
+- **Supervision goes DOWNWARD only.** The supervisor is always the *stronger* model (main Opus, or a
+  `deep-*` planner) coordinating *cheaper* workers — never a Haiku coordinating others: a small
+  model is a poor orchestrator and its aggregation errors cost rework. A subagent can spawn its own
+  sub-agents only if explicitly granted the `Agent` tool, and Claude Code caps nesting depth to
+  prevent runaway recursion — keep it to one level (main → workers) in normal use.
+- **Heavy deterministic orchestration** (dozens of agents, fan-out → verify → synthesise pipelines,
+  loop-until-dry) is the **Workflow** tool, not ad-hoc dispatch. Powerful but token-heavy, and it
+  requires explicit opt-in ("ultracode" or a direct request) — reach for it only when the user asks
+  for that scale.
+
+## Anti-patterns (these defeat the point)
+
+- Delegating a single trivial edit or grep the main finishes in one step — the spawn overhead then costs more than it saves; batch bulk/parallel work to Haiku, but do genuine one-offs inline.
+- `xhigh`/`max` effort left on for routine turns — effort should match the tier, not sit at the ceiling.
+- Retrying the same failing tier instead of escalating.
+- Escalating to Fable for something well-posed that Opus/Sonnet handles fine — reserve the flagship.
+- Reading whole large files when a targeted `Explore` search would answer the question.
+
+## Changing the posture (one line each)
+
+Current default is **quality-first**. To rebalance the *main* model, edit `~/.claude/settings.json`
+(or use the session command):
+
+- **Quality-first (current):** `"model": "opus[1m]"`, `"effortLevel": "high"` — Opus orchestrates,
+  delegates down, escalates to Fable.
+- **Balanced / cheaper:** `"model": "sonnet[1m]"`, `"effortLevel": "medium"` — Sonnet orchestrates,
+  Opus becomes the "hard" delegation tier, Fable for complex. (`/model sonnet[1m]` + `/effort medium`)
+- **Max token savings:** `"model": "haiku"`, `"effortLevel": "low"` — Haiku pilots and delegates
+  almost everything upward. Weaker orchestration.
+
+The tiered agents and this policy are unchanged across postures — only the starting rung moves.
