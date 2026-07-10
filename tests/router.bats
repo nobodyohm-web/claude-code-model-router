@@ -147,6 +147,30 @@ setup() {
   rm -f "$ledger"
 }
 
+@test "router-stats: --json carries effort on dispatch rows" {
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  local ledger="$BATS_TMPDIR/ledger-$$-$RANDOM.jsonl"
+  printf '%s\n' \
+    '{"session":"s1","event":"dispatch","subagent_type":"deep-opus-medium","tier":"hard","model":"claude-opus-4-8","effort":"medium"}' \
+    '{"session":"s1","event":"dispatch","subagent_type":"deep-opus","tier":"hard","model":"claude-opus-4-8","effort":"high"}' \
+    > "$ledger"
+  run "$ROOT/bin/router-stats.sh" --ledger "$ledger" --transcript /dev/null --json
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s' "$output" | jq -r '[.dispatches.rows[].effort] | sort | join(",")')" = "high,medium" ]
+  rm -f "$ledger"
+}
+
+@test "router-stats: lower effort yields a larger estimated saving" {
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  local a="$BATS_TMPDIR/a-$$-$RANDOM.jsonl" b="$BATS_TMPDIR/b-$$-$RANDOM.jsonl"
+  printf '%s\n' '{"session":"s","event":"dispatch","subagent_type":"deep-opus-medium","tier":"hard","model":"claude-opus-4-8","effort":"medium"}' > "$a"
+  printf '%s\n' '{"session":"s","event":"dispatch","subagent_type":"deep-opus","tier":"hard","model":"claude-opus-4-8","effort":"high"}' > "$b"
+  sa="$("$ROOT/bin/router-stats.sh" --ledger "$a" --transcript /dev/null --json | jq -r '.dispatches.est_saved')"
+  sb="$("$ROOT/bin/router-stats.sh" --ledger "$b" --transcript /dev/null --json | jq -r '.dispatches.est_saved')"
+  [ "$(awk -v x="$sa" -v y="$sb" 'BEGIN{print (x>y)}')" = "1" ]
+  rm -f "$a" "$b"
+}
+
 # --- classify.sh: French prompts route (rules.json ships FR patterns per tier) ----------------
 
 @test "classify: French search tier" {

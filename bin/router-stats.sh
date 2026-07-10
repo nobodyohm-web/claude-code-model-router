@@ -42,8 +42,9 @@ disp_rows='[]'
 if [ -r "$LEDGER" ]; then
   disp_rows="$(jq -s --arg scope "$SCOPE" --arg sid "$SESSION" '
     (if $scope=="session" and $sid!="" then map(select(.session==$sid)) else . end)
-    | group_by(.tier)
-    | map({tier: .[0].tier, model: (.[0].model // "?"), count: length})
+    | map(select(.event=="dispatch"))
+    | group_by([.tier, .model, (.effort // "")])
+    | map({tier: .[0].tier, model: (.[0].model // "?"), effort: (.[0].effort // ""), count: length})
     | sort_by(-.count)' "$LEDGER" 2>/dev/null || echo '[]')"
 fi
 
@@ -66,6 +67,20 @@ if [ -r "$CLOG" ]; then
     | group_by(.tier)
     | map({tier: .[0].tier, model: (.[0].model // ""), count: length})
     | sort_by(-.count)' "$CLOG" 2>/dev/null || echo '[]')"
+fi
+
+# --- effort distribution (from classifications ledger — the effort routed per request) -------
+eff_dist='{}'
+if [ -r "$CLOG" ]; then
+  eff_dist="$(jq -s --arg scope "$SCOPE" --arg sid "$SESSION" '
+    (if $scope=="session" and $sid!="" then map(select(.session==$sid)) else . end)
+    | map(select(.event=="classify"))
+    | { by_effort: (group_by(.effort // "") | map({effort:(.[0].effort // ""), count:length}) | sort_by(-.count)),
+        modulated: (map(select((.effort_signal // "none")!="none")) | length),
+        up:        (map(select(.effort_signal=="up")) | length),
+        down:      (map(select(.effort_signal=="down")) | length),
+        enforced:  (map(select(.effort_enforced==true)) | length),
+        total:     length }' "$CLOG" 2>/dev/null || echo '{}')"
 fi
 
 # --- locate transcript (main loop) -----------------------------------------------------------
@@ -98,6 +113,7 @@ fi
 report="$(jq -n \
   --argjson disp "$disp_rows" \
   --argjson clf "$clf_rows" \
+  --argjson eff "$eff_dist" \
   --argjson usage "$usage_json" \
   --slurpfile cfg "$CONFIG" '
   $cfg[0] as $c
@@ -105,15 +121,18 @@ report="$(jq -n \
   | ($c.pricing_usd_per_mtok // {}) as $price
   | ($price[$baseline] // {input:5,output:25}) as $bp
   | ($c.stats.est_tokens_per_dispatch // {}) as $est
-  | def cost($u; $p): (($u.input // 0)*$p.input + ($u.cache_read // 0)*$p.input*0.1
-                       + ($u.cache_write // 0)*$p.input*1.25 + ($u.output // 0)*$p.output) / 1000000;
+  | ($c.stats.effort_output_multiplier // {low:0.4,medium:0.6,high:1.0,xhigh:1.4,max:1.8}) as $emul
+  | def cost($u; $p; $om): (($u.input // 0)*$p.input + ($u.cache_read // 0)*$p.input*0.1
+                       + ($u.cache_write // 0)*$p.input*1.25 + ($u.output // 0)*$p.output*$om) / 1000000;
     ($disp | map(.count) | add // 0) as $total
   | ($disp | map(
-      .tier as $t | .model as $m | .count as $n
+      .tier as $t | .model as $m | .count as $n | (.effort // "high") as $ef
       | ($est[$t] // {input:0,output:0}) as $e
       | ($price[$m] // {input:0,output:0}) as $p
+      | ($emul[$ef] // 1.0) as $om
+      | ($emul["high"] // 1.0) as $bom
       | . + { share: (if $total>0 then ($n/$total*100) else 0 end),
-              est_saved: ($n * (cost($e;$bp) - cost($e;$p))) }
+              est_saved: ($n * (cost($e;$bp;$bom) - cost($e;$p;$om))) }
     )) as $drows
   | ($usage | to_entries | map(
       .key as $model | .value as $u
@@ -121,7 +140,7 @@ report="$(jq -n \
       | { model: $model,
           input: (($u.input // 0) + ($u.cache_read // 0) + ($u.cache_write // 0)),
           output: ($u.output // 0),
-          cost: cost($u; $p) }
+          cost: cost($u; $p; 1.0) }
     )) as $mrows
   | ($clf | map(.count) | add // 0) as $ctotal
   | ($clf | map(.tier as $t | .count as $n
@@ -130,6 +149,7 @@ report="$(jq -n \
       classifications: { total: $ctotal, rows: $crows },
       dispatches: { total: $total, rows: $drows,
                     est_saved: ($drows | map(.est_saved) | add // 0) },
+      effort_distribution: $eff,
       transcript: { models: $mrows,
                     total_cost: ($mrows | map(.cost) | add // 0) } }
   ' 2>/dev/null || echo '{}')"
@@ -164,11 +184,20 @@ printf '%s' "$report" | jq -r '
   "Delegations by tier (from ledger — this is who actually ran):",
   ( if (.dispatches.total // 0) == 0
     then "  (no dispatches recorded yet — is the log-dispatch hook installed? run install.sh)"
-    else ( ("  " + ("tier"|pad(12)) + ("model"|pad(20)) + ("count"|pad(8)) + "share"),
+    else ( ("  " + ("tier"|pad(12)) + ("model"|pad(20)) + ("count"|pad(8)) + ("share"|pad(8)) + "effort"),
            (.dispatches.rows[]
              | "  " + (.tier|pad(12)) + (.model|pad(20))
-                    + ((.count|tostring)|pad(8)) + ((.share|round|tostring) + "%")),
+                    + ((.count|tostring)|pad(8)) + (((.share|round|tostring) + "%")|pad(8))
+                    + "  " + (.effort // "-")),
            ("  " + ("total"|pad(12)) + (""|pad(20)) + ((.dispatches.total|tostring)|pad(8))) )
+    end ),
+  "",
+  "Effort distribution (from classify.sh — the effort routed per request):",
+  ( if ((.effort_distribution.total // 0) == 0) then "  (no classifications logged yet)"
+    else ( (.effort_distribution.by_effort[] | "  " + ((.effort // "-")|pad(12)) + ((.count|tostring)|pad(8))),
+           ("  " + ("modulated"|pad(12)) + ((.effort_distribution.modulated|tostring)|pad(8))
+                 + "(" + (.effort_distribution.up|tostring) + " up / " + (.effort_distribution.down|tostring)
+                 + " down, " + (.effort_distribution.enforced|tostring) + " enforced)") )
     end ),
   "",
   "Main loop this session (from transcript — main model only, NOT subagents):",
