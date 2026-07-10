@@ -93,6 +93,7 @@ log_classify() {
   if [ -z "$clog" ]; then
     # derive from the dispatch ledger's directory
     local led
+    # shellcheck disable=SC2088  # the ~ is a jq default string, expanded below via ${led/#\~/...}
     led="$(jq -r '.telemetry.ledger_path // "~/.claude/router/dispatches.jsonl"' "$CONFIG" 2>/dev/null || echo "~/.claude/router/dispatches.jsonl")"
     led="${led/#\~/$HOME}"
     clog="$(dirname "$led")/classifications.jsonl"

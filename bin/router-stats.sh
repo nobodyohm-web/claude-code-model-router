@@ -54,6 +54,7 @@ fi
 CLOG="$(jq -r '.telemetry.classifications_path // ""' "$CONFIG" 2>/dev/null || echo "")"
 if [ -z "$CLOG" ]; then
   # mirror classify.sh: derive from the CONFIG ledger_path, NOT $LEDGER (which --ledger can override).
+  # shellcheck disable=SC2088  # the ~ is a jq default string, expanded below via ${cfg_led/#\~/...}
   cfg_led="$(jq -r '.telemetry.ledger_path // "~/.claude/router/dispatches.jsonl"' "$CONFIG" 2>/dev/null || echo "~/.claude/router/dispatches.jsonl")"
   cfg_led="${cfg_led/#\~/$HOME}"
   CLOG="$(dirname "$cfg_led")/classifications.jsonl"
