@@ -10,6 +10,8 @@ Default = **Opus 4.8** · `high`. **Route every non-trivial task to the cheapest
 | subtle debug / architecture / perf, well-posed | Opus·high | inline or `deep-opus` (//) |
 | complex / novel / ambiguous, **substantial plans & design decisions**, or tier failed | Fable·xhigh | `deep-fable` |
 
+Effort can deviate ±1 from the tier default on quick/thorough signals (e.g. "quickly" → deep-opus-medium; "carefully" → worker-sonnet-high).
+
 Delegate mechanical/bulk work down, keep hard reasoning on Opus, escalate to **Fable** for genuinely complex work or any tier that failed — never retry the same one. Effort follows the tier; a trivial one-off stays inline (spawning would cost more than it saves).
 
 **Bring Fable into planning.** A substantial plan, an architecture/design decision, or "what's the best approach / weigh the options" is exactly Fable's job — dispatch `deep-fable` for it rather than absorbing it inline on Opus. Quick, well-posed plans stay on Opus; the point is that advanced reasoning *participates*, not that every plan escalates.

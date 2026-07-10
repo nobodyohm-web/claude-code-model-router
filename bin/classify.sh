@@ -107,8 +107,11 @@ log_classify() {
     agent="$(jq -r --arg t "$tier" '.tiers[$t].agent // ""' "$CONFIG" 2>/dev/null || echo "")"
   fi
   local ts; ts="$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo unknown)"
-  jq -nc --arg ts "$ts" --arg s "$SESSION" --arg t "$tier" --arg m "$model" --arg a "$agent" --arg c "${#PROMPT}" \
-    '{ts:$ts,session:$s,event:"classify",tier:$t,model:$m,agent:$a,chars:($c|tonumber)}' >> "$clog" 2>/dev/null || true
+  jq -nc --arg ts "$ts" --arg s "$SESSION" --arg t "$tier" --arg m "$r_model" --arg a "$r_agent" \
+         --arg c "${#PROMPT}" --arg e "${eff_out:-}" --arg ed "${eff_default_out:-}" \
+         --arg es "$eff_signal" --arg en "$eff_enforced" \
+    '{ts:$ts,session:$s,event:"classify",tier:$t,model:$m,agent:$a,chars:($c|tonumber),
+      effort:$e,effort_default:$ed,effort_signal:$es,effort_enforced:($en=="true")}' >> "$clog" 2>/dev/null || true
 }
 [ -n "$PROMPT" ] || abstain
 
@@ -181,6 +184,48 @@ if [ -z "$decided" ]; then
   fi
 fi
 
+# --- effort modulation (orthogonal to tier) --------------------------------------------------
+# scale: low=0 medium=1 high=2 xhigh=3 max=4. A single net step in [-1,+1].
+_erank() { case "$1" in low) echo 0;; medium) echo 1;; high) echo 2;; xhigh) echo 3;; max) echo 4;; *) echo -1;; esac; }
+_ename() { case "$1" in 0) echo low;; 1) echo medium;; 2) echo high;; 3) echo xhigh;; 4) echo max;; *) echo "";; esac; }
+
+# defaults; only meaningful when a concrete tier was decided
+eff_default=""; eff_final=""; eff_signal="none"; eff_enforced="false"
+r_agent=""; r_model=""
+if [ -n "$decided" ]; then
+  eff_default="$(jq -r --arg t "$decided" '.tiers[$t].effort // "medium"' "$CONFIG" 2>/dev/null || echo medium)"
+  eff_final="$eff_default"
+  # scan signals against the already-lowercased prompt ($lc)
+  up=0; down=0
+  while IFS= read -r pat; do [ -n "$pat" ] || continue; if printf '%s' "$lc" | grep -Eq -- "$pat" 2>/dev/null; then up=1; break; fi; done <<EOF
+$(jq -r '.effort_signals.up[]?' "$RULES" 2>/dev/null)
+EOF
+  while IFS= read -r pat; do [ -n "$pat" ] || continue; if printf '%s' "$lc" | grep -Eq -- "$pat" 2>/dev/null; then down=1; break; fi; done <<EOF
+$(jq -r '.effort_signals.down[]?' "$RULES" 2>/dev/null)
+EOF
+  mod=$(( up - down ))
+  if [ "$mod" -gt 0 ]; then eff_signal="up"; elif [ "$mod" -lt 0 ]; then eff_signal="down"; else eff_signal="none"; fi
+  drank="$(_erank "$eff_default")"
+  if [ "$drank" -ge 0 ]; then
+    frank=$(( drank + mod ))
+    [ "$frank" -lt 0 ] && frank=0; [ "$frank" -gt 4 ] && frank=4
+    eff_final="$(_ename "$frank")"
+  fi
+  # resolve a variant only if the modulated effort differs and a variant exists
+  r_agent="$(jq -r --arg t "$decided" '.tiers[$t].agent // ""' "$CONFIG" 2>/dev/null || echo "")"
+  r_model="$(jq -r --arg t "$decided" '.tiers[$t].model // ""' "$CONFIG" 2>/dev/null || echo "")"
+  eff_applied="$eff_default"
+  if [ "$eff_final" != "$eff_default" ]; then
+    v="$(jq -c --arg t "$decided" --arg e "$eff_final" '.effort_variants[$t][$e] // empty' "$CONFIG" 2>/dev/null || echo "")"
+    if [ -n "$v" ]; then
+      r_agent="$(printf '%s' "$v" | jq -r '.agent // ""' 2>/dev/null)"
+      r_model="$(printf '%s' "$v" | jq -r '.model // ""' 2>/dev/null)"
+      eff_applied="$eff_final"; eff_enforced="true"
+    fi
+  fi
+  eff_default_out="$eff_default"; eff_out="$eff_applied"
+fi
+
 # Record the decision (concrete tier or "ambiguous") for per-request visibility in /router-stats.
 log_classify "${decided:-ambiguous}"
 
@@ -195,15 +240,15 @@ fi
 [ "$inject_hint" = "true" ] || exit 0
 
 label="$(jq -r --arg t "$decided" '.tiers[$t].label // $t' "$CONFIG" 2>/dev/null || echo "$decided")"
-agent="$(jq -r --arg t "$decided" '.tiers[$t].agent // ""' "$CONFIG" 2>/dev/null || echo "")"
-model="$(jq -r --arg t "$decided" '.tiers[$t].model // ""' "$CONFIG" 2>/dev/null || echo "")"
+agent="${r_agent:-$(jq -r --arg t "$decided" '.tiers[$t].agent // ""' "$CONFIG" 2>/dev/null || echo "")}"
+model="${r_model:-$(jq -r --arg t "$decided" '.tiers[$t].model // ""' "$CONFIG" 2>/dev/null || echo "")}"
 
 case "$decided" in
   hard) verb="handle inline (you are the strong tier) or dispatch \`$agent\`" ;;
   *)    verb="consider dispatching \`$agent\`" ;;
 esac
 
-hint="Model-router hint: this request looks like ${label} → ${verb} (${model}). This is a heuristic suggestion — follow the model-router policy and ignore it if it's wrong."
+hint="Model-router hint: this request looks like ${label} → ${verb} (${model} · ${eff_out:-$eff_default}). This is a heuristic suggestion — follow the model-router policy and ignore it if it's wrong."
 
 jq -nc --arg c "$hint" \
   '{hookSpecificOutput:{hookEventName:"UserPromptSubmit",additionalContext:$c}}' 2>/dev/null || true

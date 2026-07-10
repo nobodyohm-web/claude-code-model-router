@@ -170,4 +170,15 @@
       ]
     }
   ]
+  ,"effort_signals": {
+    "up": [
+      "\\bsoigneusement\\b", "\\ben profondeur\\b", "\\bminutieu(x|se)\\b", "\\bexhausti(f|ve)\\b",
+      "\\bsois (bien )?rigoureux\\b", "\\bne rate rien\\b", "\\bprends ton temps\\b",
+      "\\bthoroughly\\b", "\\bcarefully\\b", "\\bbe rigorous\\b", "\\bin depth\\b", "\\bleave nothing\\b", "\\bexhaustive\\b"
+    ],
+    "down": [
+      "\\brapidement\\b", "\\bvite fait\\b", "\\bjuste un(e)?\\b", "\\ben gros\\b", "\\bgrosso modo\\b", "\\bsans trop\\b",
+      "\\bquick(ly)?\\b", "\\bjust a\\b", "\\broughly\\b", "\\ba quick\\b", "\\bdon'?t overthink\\b"
+    ]
+  }
 }
