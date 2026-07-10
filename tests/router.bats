@@ -215,3 +215,43 @@ setup() {
   grep -q 'model: sonnet' "$ROOT/agents/worker-sonnet-high.md"
   grep -q 'effort: high'  "$ROOT/agents/worker-sonnet-high.md"
 }
+
+# --- classify.sh: effort modulation (orthogonal to tier) --------------------------------------
+
+_classify_hook() {  # $1=prompt  -> prints ledger path contents
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  local tmproot="$BATS_TMPDIR/router-root-$$-$RANDOM"
+  mkdir -p "$tmproot/config"
+  jq --arg lp "$tmproot/ledger.jsonl" '.telemetry.ledger_path = $lp' "$ROOT/config/router.config.json" \
+    > "$tmproot/config/router.config.json"
+  cp "$ROOT/config/rules.json" "$tmproot/config/rules.json"
+  CLAUDE_PLUGIN_ROOT="$tmproot" "$ROOT/bin/classify.sh" >/dev/null <<EOF
+{"session_id":"t","prompt":"$1"}
+EOF
+  cat "$tmproot/classifications.jsonl" 2>/dev/null
+  rm -rf "$tmproot"
+}
+
+@test "effort: down signal on a hard prompt routes deep-opus-medium" {
+  run _classify_hook "quickly debug why this deadlock happens intermittently"
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e '.effort=="medium" and .effort_default=="high" and .effort_signal=="down" and .effort_enforced==true and .agent=="deep-opus-medium"'
+}
+
+@test "effort: up signal on a standard prompt routes worker-sonnet-high" {
+  run _classify_hook "carefully add tests for the JSON parser"
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e '.effort=="high" and .effort_default=="medium" and .effort_signal=="up" and .effort_enforced==true and .agent=="worker-sonnet-high"'
+}
+
+@test "effort: conflicting up+down cancels to tier default (no variant)" {
+  run _classify_hook "quickly but carefully add tests for the JSON parser"
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e '.effort=="medium" and .effort_signal=="none" and .effort_enforced==false'
+}
+
+@test "effort: up on a complex prompt with no variant keeps default, logs the signal" {
+  run _classify_hook "carefully design a novel architecture from scratch for this ambiguous system"
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e '.effort=="xhigh" and .effort_signal=="up" and .effort_enforced==false'
+}
