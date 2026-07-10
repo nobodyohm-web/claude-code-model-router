@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# router-stats.sh — prove the router works. Aggregates the dispatch ledger (what the router
-# routed) and the session transcript (actual tokens per model), then estimates tokens & dollars
-# saved versus a baseline where everything had run on the main quality model.
+# router-stats.sh — show who actually did the work. Answers "was it Haiku, Sonnet, Opus, or
+# Fable?" by leading with the dispatch ledger (every delegation, with its model), because in real
+# Claude Code the main transcript is single-model: delegated subagent tokens do NOT land in it.
 #
 # Usage:
 #   router-stats.sh [--session ID | --all] [--transcript PATH] [--ledger PATH] [--json]
 #
-# All figures from the transcript are ACTUAL token counts; the "saved" figure is an ESTIMATE
-# against the configured baseline model and the editable prices in router.config.json.
+# Two honest sources, never conflated:
+#   * LEDGER   — every subagent dispatch (tier + model + count). This is the "who did what".
+#   * TRANSCRIPT — token counts for the MAIN loop only (the model that piloted the session).
+# The "kept off baseline" figure is an ESTIMATE: ledger dispatch counts × the rough per-tier token
+# averages in config (stats.est_tokens_per_dispatch), priced against the baseline model. It is a
+# proxy, not a measurement, precisely because subagent tokens are not in the transcript.
 set -u
 
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -32,24 +36,23 @@ done
 # shellcheck disable=SC2088  # the ~ is a jq default string, expanded below via ${LEDGER/#\~/...}
 [ -n "$LEDGER" ] || LEDGER="$(jq -r '.telemetry.ledger_path // "~/.claude/router/dispatches.jsonl"' "$CONFIG" 2>/dev/null || echo "~/.claude/router/dispatches.jsonl")"
 LEDGER="${LEDGER/#\~/$HOME}"
-baseline="$(jq -r '.stats.baseline_model // "claude-opus-4-8"' "$CONFIG" 2>/dev/null || echo claude-opus-4-8)"
 
-# --- dispatch counts by tier (from ledger) ---------------------------------------------------
-dispatch_json='{}'
+# --- dispatch rows by tier (from ledger) -----------------------------------------------------
+disp_rows='[]'
 if [ -r "$LEDGER" ]; then
-  dispatch_json="$(jq -s --arg scope "$SCOPE" --arg sid "$SESSION" '
+  disp_rows="$(jq -s --arg scope "$SCOPE" --arg sid "$SESSION" '
     (if $scope=="session" and $sid!="" then map(select(.session==$sid)) else . end)
-    | group_by(.tier) | map({(.[0].tier): length}) | add // {}' "$LEDGER" 2>/dev/null || echo '{}')"
+    | group_by(.tier)
+    | map({tier: .[0].tier, model: (.[0].model // "?"), count: length})
+    | sort_by(-.count)' "$LEDGER" 2>/dev/null || echo '[]')"
 fi
 
-# --- locate transcript -----------------------------------------------------------------------
+# --- locate transcript (main loop) -----------------------------------------------------------
 if [ -z "$TRANSCRIPT" ]; then
-  # newest session JSONL under ~/.claude/projects
   TRANSCRIPT="$(ls -t "$HOME"/.claude/projects/*/*.jsonl 2>/dev/null | head -n1 || true)"
 fi
 
 # --- per-model token totals (from transcript) ------------------------------------------------
-# Transcript is internal JSONL; be defensive about field locations.
 usage_json='{}'
 if [ -n "$TRANSCRIPT" ] && [ -r "$TRANSCRIPT" ]; then
   usage_json="$(jq -s '
@@ -70,37 +73,39 @@ if [ -n "$TRANSCRIPT" ] && [ -r "$TRANSCRIPT" ]; then
     | add // {}' "$TRANSCRIPT" 2>/dev/null || echo '{}')"
 fi
 
-# --- cost math (jq does the arithmetic against config pricing) -------------------------------
+# --- assemble the report (jq does all arithmetic against config) -----------------------------
 report="$(jq -n \
-  --argjson dispatch "$dispatch_json" \
+  --argjson disp "$disp_rows" \
   --argjson usage "$usage_json" \
-  --arg baseline "$baseline" \
   --slurpfile cfg "$CONFIG" '
-  ($cfg[0].pricing_usd_per_mtok) as $price
+  $cfg[0] as $c
+  | ($c.stats.baseline_model // "claude-opus-4-8") as $baseline
+  | ($c.pricing_usd_per_mtok // {}) as $price
   | ($price[$baseline] // {input:5,output:25}) as $bp
-  # cache reads priced at 0.1x input, cache writes at 1.25x input (Anthropic prompt-cache rates)
-  | def cost($u; $p): ($u.input*$p.input + $u.cache_read*$p.input*0.1
-                       + $u.cache_write*$p.input*1.25 + $u.output*$p.output) / 1000000;
-    ($usage | to_entries | map(
+  | ($c.stats.est_tokens_per_dispatch // {}) as $est
+  | def cost($u; $p): (($u.input // 0)*$p.input + ($u.cache_read // 0)*$p.input*0.1
+                       + ($u.cache_write // 0)*$p.input*1.25 + ($u.output // 0)*$p.output) / 1000000;
+    ($disp | map(.count) | add // 0) as $total
+  | ($disp | map(
+      .tier as $t | .model as $m | .count as $n
+      | ($est[$t] // {input:0,output:0}) as $e
+      | ($price[$m] // {input:0,output:0}) as $p
+      | . + { share: (if $total>0 then ($n/$total*100) else 0 end),
+              est_saved: ($n * (cost($e;$bp) - cost($e;$p))) }
+    )) as $drows
+  | ($usage | to_entries | map(
       .key as $model | .value as $u
       | ($price[$model] // {input:0,output:0}) as $p
       | { model: $model,
-          input: ($u.input + $u.cache_read + $u.cache_write), output: $u.output,
-          cost: cost($u; $p),
-          baseline_cost: cost($u; $bp) }
-    )) as $rows
+          input: (($u.input // 0) + ($u.cache_read // 0) + ($u.cache_write // 0)),
+          output: ($u.output // 0),
+          cost: cost($u; $p) }
+    )) as $mrows
   | { baseline_model: $baseline,
-      dispatches: $dispatch,
-      models: $rows,
-      totals: {
-        actual_cost:   ($rows | map(.cost) | add // 0),
-        baseline_cost: ($rows | map(.baseline_cost) | add // 0),
-        input:         ($rows | map(.input) | add // 0),
-        output:        ($rows | map(.output) | add // 0)
-      } }
-  | .totals.saved = (.totals.baseline_cost - .totals.actual_cost)
-  | .totals.saved_pct = (if .totals.baseline_cost > 0
-                         then (100 * .totals.saved / .totals.baseline_cost) else 0 end)
+      dispatches: { total: $total, rows: $drows,
+                    est_saved: ($drows | map(.est_saved) | add // 0) },
+      transcript: { models: $mrows,
+                    total_cost: ($mrows | map(.cost) | add // 0) } }
   ' 2>/dev/null || echo '{}')"
 
 if [ "$OUT" = "json" ]; then
@@ -115,28 +120,33 @@ printf '%s' "$report" | jq -r '
           | [range(0;$l)] | map($s[.:.+1]) | (reverse
           | to_entries | map(if (.key>0 and (.key%3==0)) then .value+"," else .value end)
           | reverse | join("")));
-  "Model Router — session report",
-  "==============================",
+  def pad($w): (. + ("                              "))[0:$w];
+
+  "Model Router — who did the work",
+  "================================",
   "",
-  "Dispatches by tier (from ledger):",
-  ( (.dispatches | to_entries)
-    | if length==0 then "  (none recorded yet)"
-      else (.[] | "  " + (.key|(.+"           ")[0:11]) + "  " + (.value|tostring) + "×") end ),
+  "Delegations by tier (from ledger — this is who actually ran):",
+  ( if (.dispatches.total // 0) == 0
+    then "  (no dispatches recorded yet — is the log-dispatch hook installed? run install.sh)"
+    else ( ("  " + ("tier"|pad(12)) + ("model"|pad(20)) + ("count"|pad(8)) + "share"),
+           (.dispatches.rows[]
+             | "  " + (.tier|pad(12)) + (.model|pad(20))
+                    + ((.count|tostring)|pad(8)) + ((.share|round|tostring) + "%")),
+           ("  " + ("total"|pad(12)) + (""|pad(20)) + ((.dispatches.total|tostring)|pad(8))) )
+    end ),
   "",
-  "Tokens & cost by model (from transcript):",
-  ( (.models)
-    | if length==0 then "  (no transcript usage found)"
-      else (.[] | "  " + (.model|(.+"                    ")[0:20])
-              + "  in "  + (.input|n)
-              + "  out " + (.output|n)
-              + "   " + (.cost|money)) end ),
+  "Main loop this session (from transcript — main model only, NOT subagents):",
+  ( if (.transcript.models | length) == 0
+    then "  (no transcript usage found)"
+    else (.transcript.models[]
+            | "  " + (.model|pad(20)) + " in " + (.input|n) + "  out " + (.output|n)
+                   + "   " + (.cost|money)) end ),
   "",
-  "Totals:",
-  "  actual cost         " + (.totals.actual_cost|money),
-  "  all-" + .baseline_model + " baseline  " + (.totals.baseline_cost|money),
-  "  estimated saved     " + (.totals.saved|money)
-      + "  (" + (.totals.saved_pct|.*10|round/10|tostring) + "%)",
+  "Estimated tokens kept off " + .baseline_model + " (rough proxy):",
+  "  ~" + (.dispatches.est_saved|money) + " saved by delegating "
+        + ((.dispatches.total|tostring)) + " task(s) to cheaper tiers instead of the baseline.",
   "",
-  "Note: token counts are actual; the baseline/saved figures are estimates against the",
-  "configured baseline model and the editable prices in config/router.config.json."
+  "Note: delegation counts are exact (from the ledger). Transcript tokens cover the main loop",
+  "only — subagent tokens live elsewhere — so the \"saved\" figure is an ESTIMATE from the per-tier",
+  "averages in config/router.config.json (stats.est_tokens_per_dispatch), priced vs the baseline."
 ' 2>/dev/null || echo "router-stats: no data yet (run some routed work first)."

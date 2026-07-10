@@ -95,19 +95,37 @@ setup() {
   rm -rf "$tmproot"
 }
 
-# --- router-stats.sh: cheaper-model transcript reports positive savings -----------------------
+# --- router-stats.sh: ledger drives the "who did what" table + savings estimate ---------------
 
-@test "router-stats: --json reports totals.saved > 0 for a cheaper-model transcript" {
+@test "router-stats: --json groups dispatches by tier/model with counts" {
   command -v jq >/dev/null 2>&1 || skip "jq not installed"
-  local transcript="$BATS_TMPDIR/transcript-$$-$RANDOM.jsonl"
   local ledger="$BATS_TMPDIR/ledger-$$-$RANDOM.jsonl"
-  printf '%s\n' '{"message":{"model":"claude-haiku-4-5","usage":{"input_tokens":40000,"output_tokens":8000}}}' \
-    > "$transcript"
+  printf '%s\n' \
+    '{"session":"s1","event":"dispatch","subagent_type":"Explore","tier":"search","model":"claude-haiku-4-5"}' \
+    '{"session":"s1","event":"dispatch","subagent_type":"Explore","tier":"search","model":"claude-haiku-4-5"}' \
+    '{"session":"s1","event":"dispatch","subagent_type":"worker-sonnet","tier":"standard","model":"claude-sonnet-5"}' \
+    > "$ledger"
 
-  run "$ROOT/bin/router-stats.sh" --transcript "$transcript" --ledger "$ledger" --json
+  run "$ROOT/bin/router-stats.sh" --ledger "$ledger" --transcript /dev/null --json
   [ "$status" -eq 0 ]
-  saved="$(printf '%s' "$output" | jq -r '.totals.saved')"
-  [ "$(echo "$saved > 0" | bc -l 2>/dev/null || awk -v s="$saved" 'BEGIN{print (s>0)}')" = "1" ]
+  [ "$(printf '%s' "$output" | jq -r '.dispatches.total')" = "3" ]
+  [ "$(printf '%s' "$output" | jq -r '.dispatches.rows[] | select(.tier=="search") | .count')" = "2" ]
+  [ "$(printf '%s' "$output" | jq -r '.dispatches.rows[] | select(.tier=="search") | .model')" = "claude-haiku-4-5" ]
 
-  rm -f "$transcript" "$ledger"
+  rm -f "$ledger"
+}
+
+@test "router-stats: --json estimates positive savings for cheaper-tier dispatches" {
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  local ledger="$BATS_TMPDIR/ledger-$$-$RANDOM.jsonl"
+  printf '%s\n' \
+    '{"session":"s1","event":"dispatch","subagent_type":"worker-sonnet","tier":"standard","model":"claude-sonnet-5"}' \
+    > "$ledger"
+
+  run "$ROOT/bin/router-stats.sh" --ledger "$ledger" --transcript /dev/null --json
+  [ "$status" -eq 0 ]
+  saved="$(printf '%s' "$output" | jq -r '.dispatches.est_saved')"
+  [ "$(awk -v s="$saved" 'BEGIN{print (s>0)}')" = "1" ]
+
+  rm -f "$ledger"
 }

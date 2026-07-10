@@ -53,7 +53,18 @@
     "stats": {
       "type": "object",
       "properties": {
-        "baseline_model": { "type": "string", "description": "the 'what if everything ran here' baseline for savings estimates" }
+        "baseline_model": { "type": "string", "description": "the 'what if everything ran here' baseline for savings estimates" },
+        "est_tokens_per_dispatch": {
+          "type": "object",
+          "description": "rough average tokens per delegated task, per tier — used to estimate tokens/dollars kept off the baseline model (subagent tokens are not in the main transcript, so this is the honest proxy)",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "input": { "type": "number" },
+              "output": { "type": "number" }
+            }
+          }
+        }
       }
     },
     "pricing_usd_per_mtok": {

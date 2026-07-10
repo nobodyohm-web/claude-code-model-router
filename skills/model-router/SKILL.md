@@ -60,6 +60,7 @@ This policy isn't just guidance anymore — two hooks make it live:
 ## Escalate UP to Fable when ≥1 holds
 
 - Open-ended design with no established pattern to follow; the "right answer" isn't knowable up front.
+- **A substantial plan or an architecture/design decision** — "make a plan for X", "what's the best approach", "weigh the options", "how should we structure this". Advanced reasoning should *participate* in planning via `deep-fable`, not be silently absorbed inline on Opus. (Quick, well-posed plans stay on Opus — escalate the substantial ones.)
 - Deep multi-step reasoning, or many interacting constraints that must be held at once.
 - A subtle root-cause hunt that a cheaper tier already attempted and got wrong.
 - The user signals difficulty ("think hard", "this is tricky", "you keep getting this wrong").
