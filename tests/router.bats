@@ -80,6 +80,23 @@ setup() {
   rm -rf "$tmproot"
 }
 
+@test "log-dispatch: dispatching a variant agent logs effort and resolves the tier" {
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  local tmproot="$BATS_TMPDIR/router-root-$$-$RANDOM"
+  local ledger="$tmproot/ledger.jsonl"
+  mkdir -p "$tmproot/config"
+  jq --arg lp "$ledger" '.telemetry.ledger_path = $lp' "$ROOT/config/router.config.json" \
+    > "$tmproot/config/router.config.json"
+
+  run bash -c "CLAUDE_PLUGIN_ROOT='$tmproot' '$ROOT/bin/log-dispatch.sh' <<< '{\"session_id\":\"s1\",\"tool_name\":\"Task\",\"tool_input\":{\"subagent_type\":\"deep-opus-medium\"}}'"
+  [ "$status" -eq 0 ]
+  [ -f "$ledger" ]
+  run jq -e '.tier=="hard" and .model=="claude-opus-4-8" and .effort=="medium"' "$ledger"
+  [ "$status" -eq 0 ]
+
+  rm -rf "$tmproot"
+}
+
 @test "log-dispatch: non-subagent tool input writes nothing and exits 0" {
   local tmproot="$BATS_TMPDIR/router-root-$$-$RANDOM"
   local ledger="$tmproot/ledger.jsonl"

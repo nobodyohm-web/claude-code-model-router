@@ -21,9 +21,15 @@ subagent="$(printf '%s' "$RAW" | jq -r '.tool_input.subagent_type // empty' 2>/d
 [ -n "$subagent" ] || exit 0   # not a subagent dispatch (or unknown shape) — ignore
 session="$(printf '%s' "$RAW" | jq -r '.session_id // "unknown"' 2>/dev/null || echo unknown)"
 
-# map agent -> tier/model via config (falls back to "custom"/"?" for non-router agents)
-tier="$(jq -r --arg a "$subagent" 'first((.tiers|to_entries[]|select(.value.agent==$a)|.key)) // "custom"' "$CONFIG" 2>/dev/null || echo custom)"
-model="$(jq -r --arg a "$subagent" 'first((.tiers[]|select(.agent==$a)|.model)) // "unknown"' "$CONFIG" 2>/dev/null || echo unknown)"
+# map agent -> tier/model/effort via config: search .tiers first, then .effort_variants; fall back to custom
+resolve="$(jq -c --arg a "$subagent" '
+  ( [ .tiers | to_entries[] | select(.value.agent==$a) | {tier:.key, model:.value.model, effort:(.value.effort // "")} ]
+  + [ (.effort_variants // {}) | to_entries[] as $t | $t.value | to_entries[]
+      | select(.value.agent==$a) | {tier:$t.key, model:.value.model, effort:(.value.effort // "")} ]
+  ) | (first // {tier:"custom", model:"unknown", effort:""})' "$CONFIG" 2>/dev/null || echo '{"tier":"custom","model":"unknown","effort":""}')"
+tier="$(printf '%s' "$resolve" | jq -r '.tier' 2>/dev/null || echo custom)"
+model="$(printf '%s' "$resolve" | jq -r '.model' 2>/dev/null || echo unknown)"
+effort="$(printf '%s' "$resolve" | jq -r '.effort' 2>/dev/null || echo "")"
 
 # resolve ledger path (~ expansion)
 # shellcheck disable=SC2088  # the ~ is a jq default string, expanded below via ${ledger/#\~/...}
@@ -32,6 +38,6 @@ ledger="${ledger/#\~/$HOME}"
 mkdir -p "$(dirname "$ledger")" 2>/dev/null || exit 0
 
 ts="$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo unknown)"
-jq -nc --arg ts "$ts" --arg s "$session" --arg a "$subagent" --arg t "$tier" --arg m "$model" \
-  '{ts:$ts,session:$s,event:"dispatch",subagent_type:$a,tier:$t,model:$m}' >> "$ledger" 2>/dev/null || true
+jq -nc --arg ts "$ts" --arg s "$session" --arg a "$subagent" --arg t "$tier" --arg m "$model" --arg e "$effort" \
+  '{ts:$ts,session:$s,event:"dispatch",subagent_type:$a,tier:$t,model:$m,effort:$e}' >> "$ledger" 2>/dev/null || true
 exit 0
