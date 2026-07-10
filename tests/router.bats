@@ -129,3 +129,69 @@ setup() {
 
   rm -f "$ledger"
 }
+
+# --- classify.sh: French prompts route (rules.json ships FR patterns per tier) ----------------
+
+@test "classify: French search tier" {
+  run "$ROOT/bin/classify.sh" --prompt "où est validé le token d'authentification"
+  [ "$status" -eq 0 ]
+  [ "$output" = "search" ]
+}
+
+@test "classify: French mechanical tier" {
+  run "$ROOT/bin/classify.sh" --prompt "renomme la variable userId en accountId"
+  [ "$status" -eq 0 ]
+  [ "$output" = "mechanical" ]
+}
+
+@test "classify: French standard tier" {
+  run "$ROOT/bin/classify.sh" --prompt "implémente un nouvel endpoint de santé et ajoute des tests"
+  [ "$status" -eq 0 ]
+  [ "$output" = "standard" ]
+}
+
+@test "classify: French hard tier" {
+  run "$ROOT/bin/classify.sh" --prompt "pourquoi ce test échoue par intermittence"
+  [ "$status" -eq 0 ]
+  [ "$output" = "hard" ]
+}
+
+@test "classify: French complex tier" {
+  run "$ROOT/bin/classify.sh" --prompt "quelle est la meilleure approche pour ré-architecturer ce système"
+  [ "$status" -eq 0 ]
+  [ "$output" = "complex" ]
+}
+
+# --- classify.sh: per-request classification ledger (hook mode only) --------------------------
+
+@test "classify: hook mode logs a classification line to the derived ledger" {
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  local tmproot="$BATS_TMPDIR/router-root-$$-$RANDOM"
+  mkdir -p "$tmproot/config"
+  jq --arg lp "$tmproot/ledger.jsonl" '.telemetry.ledger_path = $lp' "$ROOT/config/router.config.json" \
+    > "$tmproot/config/router.config.json"
+  cp "$ROOT/config/rules.json" "$tmproot/config/rules.json"
+
+  run bash -c "CLAUDE_PLUGIN_ROOT='$tmproot' '$ROOT/bin/classify.sh' <<< '{\"session_id\":\"s1\",\"prompt\":\"implement a new /health endpoint and add tests for it\"}'"
+  [ "$status" -eq 0 ]
+  [ -f "$tmproot/classifications.jsonl" ]
+  grep -q '"event":"classify"' "$tmproot/classifications.jsonl"
+  grep -q '"tier":"standard"' "$tmproot/classifications.jsonl"
+
+  rm -rf "$tmproot"
+}
+
+@test "classify: CLI mode does not write a classification ledger" {
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  local tmproot="$BATS_TMPDIR/router-root-$$-$RANDOM"
+  mkdir -p "$tmproot/config"
+  jq --arg lp "$tmproot/ledger.jsonl" '.telemetry.ledger_path = $lp' "$ROOT/config/router.config.json" \
+    > "$tmproot/config/router.config.json"
+  cp "$ROOT/config/rules.json" "$tmproot/config/rules.json"
+
+  run bash -c "CLAUDE_PLUGIN_ROOT='$tmproot' '$ROOT/bin/classify.sh' --prompt 'implement a new /health endpoint and add tests for it'"
+  [ "$status" -eq 0 ]
+  [ ! -f "$tmproot/classifications.jsonl" ]
+
+  rm -rf "$tmproot"
+}

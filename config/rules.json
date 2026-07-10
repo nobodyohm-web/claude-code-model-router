@@ -19,7 +19,18 @@
         "who (calls|uses)",
         "how is [a-z_]+ (used|called|wired)",
         "trace (where|how)",
-        "map (out )?the"
+        "map (out )?the",
+        "o[uù] (est|sont|se trouve|se trouvent)",
+        "quel fichier|dans quel fichier",
+        "trouve(r|z)? (le|la|les|tou|un|une)",
+        "cherche(r|z)?|recherche(r|z)?",
+        "localise(r|z)?",
+        "liste(r|z)? (le|la|les|tou)",
+        "r[ée]f[ée]rences? (a|à|au|aux)",
+        "usages? de",
+        "qui (appelle|utilise)",
+        "montre(-| )?moi (o[uù]|le|la|les)",
+        "comment est [a-z_]+ (utilis|appel|c[aâ]bl)"
       ]
     },
     {
@@ -36,7 +47,15 @@
         "update the copyright",
         "one[- ]liner",
         "delete the (line|file|comment)",
-        "replace all [\"'`]"
+        "replace all [\"'`]",
+        "renomme(r|z)?",
+        "reformate(r|z)?|formate(r|z)? (ce|cette|le|la|l')",
+        "corrige(r|z)? (le|la|les|l')? ?(typo|faute|indentation|import|espace)",
+        "remplace(r|z)? tou(s|te|tes)",
+        "supprime(r|z)? (la ligne|le fichier|le commentaire)",
+        "change(r|z)? (la|le|les) (valeur|constante|cha[iî]ne|libell[ée]|label)",
+        "ajoute(r|z)? un (commentaire|saut de ligne|docstring)",
+        "une seule ligne|en une ligne"
       ]
     },
     {
@@ -52,7 +71,15 @@
         "wire up",
         "hook (it|this) up",
         "build (a|the|an) (form|page|view|handler|parser)",
-        "migrate (this|the) (test|file|component)"
+        "migrate (this|the) (test|file|component)",
+        "impl[ée]mente(r|z)?",
+        "ajoute(r|z)? (un|une|des|le|la) (fonctionnalit|test|fonction|m[ée]thode|endpoint|route|composant|champ|bouton|colonne)",
+        "[ée]cris (un|une|des|le|les) (test|fonction|composant|helper|m[ée]thode)",
+        "ajoute(r|z)? des tests?",
+        "cr[ée]e(r|z)? (un|une|le|la) (composant|module|classe|helper|util|endpoint|fonction)",
+        "refactor(e|ise)(r|z)? (le|la|ce|cette)",
+        "branche(r|z)?|c[aâ]ble(r|z)?",
+        "construis (un|une|le|la)"
       ]
     },
     {
@@ -73,7 +100,20 @@
         "refactor across",
         "subtle bug",
         "corrupt(s|ed|ion)?",
-        "off[- ]by[- ]one"
+        "off[- ]by[- ]one",
+        "pourquoi (est|ne|[cç]a|le|la|ce|est-ce|[ée]choue|plante|ne marche)",
+        "cause (racine|profonde|premi[èe]re)",
+        "d[ée]bogue(r|z)?|debug",
+        "condition de course",
+        "interblocage|deadlock",
+        "fuite (de )?m[ée]moire",
+        "probl[èe]me de (perf|performance)",
+        "optimise(r|z)? (le|la|ce|cette)",
+        "test(s)? instable(s)?|flaky",
+        "[ée]choue (par intermittence|de fa[cç]on intermittente)",
+        "bug subtil",
+        "corrompt|corruption",
+        "con[cç]ois (le|la|un|une)? ?(architecture|sch[ée]ma|mod[èe]le de donn[ée]es|interface)"
       ]
     },
     {
@@ -109,7 +149,24 @@
         "design (decision|the approach|a strategy|an approach)",
         "come up with (a|an) (approach|strategy|design|plan)",
         "roadmap for",
-        "architectural (decision|choice|approach)"
+        "architectural (decision|choice|approach)",
+        "r[ée]fl[ée]chis (bien|profond[ée]ment|[ée]tape par [ée]tape|posement)",
+        "c.?est (vraiment |assez )?(compliqu|d[ée]lic|dur|ardu)",
+        "tu (n.?arr[êe]tes pas|continues) (de|à)",
+        "de z[ée]ro|[àa] partir de z[ée]ro",
+        "r[ée]-?architecture|r[ée]architecture|repense(r|z)? l.?architecture",
+        "r[ée][ée]cris (tout|le syst[èe]me|enti[èe]rement|la base)",
+        "migre(r|z)? (tout|enti[èe]rement) (le|la)",
+        "novateur|nouveau syst[èe]me|ambigu|mal d[ée]fini",
+        "transversal",
+        "compromis entre|arbitrage entre",
+        "fais(-| )?(moi )?un plan|r[ée]dige(r|z)? un plan|plan d.?attaque|plan de bataille",
+        "quelle est la meilleure (fa[cç]on|approche|mani[èe]re|strat[ée]gie) (de|d.?|pour)",
+        "comment (devrait|faut-il|dois-je|faudrait-il) (on |je )?(aborder|concevoir|structurer|architecturer|mod[ée]liser)",
+        "compare(r|z)? les (approches|options|solutions|conceptions|strat[ée]gies)",
+        "pour et contre|avantages et inconv[ée]nients|pros? et cons?",
+        "feuille de route",
+        "d[ée]cision (architecturale|de conception)"
       ]
     }
   ]

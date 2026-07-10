@@ -22,7 +22,9 @@
       "type": "object",
       "properties": {
         "enabled": { "type": "boolean" },
-        "ledger_path": { "type": "string" }
+        "ledger_path": { "type": "string" },
+        "log_classifications": { "type": "boolean" },
+        "classifications_path": { "type": "string" }
       }
     },
     "tiers": {

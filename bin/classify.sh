@@ -25,6 +25,7 @@ RULES="$ROOT/config/rules.json"
 MODE="hook"          # hook | cli
 EXPLAIN=0
 PROMPT=""
+SESSION="unknown"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -76,7 +77,38 @@ if ! have jq; then abstain; fi
 if [ "$MODE" = "hook" ]; then
   RAW="$(cat 2>/dev/null || true)"
   PROMPT="$(printf '%s' "$RAW" | jq -r '.prompt // empty' 2>/dev/null || true)"
+  SESSION="$(printf '%s' "$RAW" | jq -r '.session_id // "unknown"' 2>/dev/null || echo unknown)"
 fi
+
+# log_classify — record the routed tier for THIS prompt to a separate ledger so /router-stats can
+# show what the router suggested per request, even when no subagent is dispatched. Fail-open:
+# never blocks, never errors out the hook. Hook mode only (CLI --prompt tests are not logged).
+log_classify() {
+  [ "$MODE" = "hook" ] || return 0
+  local tier="$1" clog model agent
+  local enabled_log
+  enabled_log="$(jq -r '.telemetry.log_classifications // true' "$CONFIG" 2>/dev/null || echo true)"
+  [ "$enabled_log" = "true" ] || return 0
+  clog="$(jq -r '.telemetry.classifications_path // ""' "$CONFIG" 2>/dev/null || echo "")"
+  if [ -z "$clog" ]; then
+    # derive from the dispatch ledger's directory
+    local led
+    led="$(jq -r '.telemetry.ledger_path // "~/.claude/router/dispatches.jsonl"' "$CONFIG" 2>/dev/null || echo "~/.claude/router/dispatches.jsonl")"
+    led="${led/#\~/$HOME}"
+    clog="$(dirname "$led")/classifications.jsonl"
+  else
+    clog="${clog/#\~/$HOME}"
+  fi
+  mkdir -p "$(dirname "$clog")" 2>/dev/null || return 0
+  if [ "$tier" = "ambiguous" ]; then model=""; agent="";
+  else
+    model="$(jq -r --arg t "$tier" '.tiers[$t].model // ""' "$CONFIG" 2>/dev/null || echo "")"
+    agent="$(jq -r --arg t "$tier" '.tiers[$t].agent // ""' "$CONFIG" 2>/dev/null || echo "")"
+  fi
+  local ts; ts="$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo unknown)"
+  jq -nc --arg ts "$ts" --arg s "$SESSION" --arg t "$tier" --arg m "$model" --arg a "$agent" --arg c "${#PROMPT}" \
+    '{ts:$ts,session:$s,event:"classify",tier:$t,model:$m,agent:$a,chars:($c|tonumber)}' >> "$clog" 2>/dev/null || true
+}
 [ -n "$PROMPT" ] || abstain
 
 # --- config knobs ----------------------------------------------------------------------------
@@ -147,6 +179,10 @@ if [ -z "$decided" ]; then
     decided="$(haiku_classify "$PROMPT" "$fb_model")"
   fi
 fi
+
+# Record the decision (concrete tier or "ambiguous") for per-request visibility in /router-stats.
+log_classify "${decided:-ambiguous}"
+
 [ -n "$decided" ] || abstain
 
 # --- emit ------------------------------------------------------------------------------------

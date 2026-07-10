@@ -109,6 +109,7 @@ Other useful knobs, all in `config/router.config.json`:
 - `classifier.haiku_fallback` — whether ambiguous prompts get one small Haiku call (needs `ANTHROPIC_API_KEY`).
 - `classifier.confidence_margin` / `classifier.min_prompt_chars` — how decisive a match must be, and how short a prompt can be before it's skipped entirely.
 - `telemetry.enabled` / `telemetry.ledger_path` — where dispatches are logged for `/router-stats`.
+- `telemetry.log_classifications` / `telemetry.classifications_path` — whether `classify.sh` also records the routed tier of every prompt (defaults on; path defaults to `classifications.jsonl` beside the dispatch ledger), so `/router-stats` can show what the router suggested per request even when nothing was delegated.
 - `stats.baseline_model` / `stats.est_tokens_per_dispatch` — the baseline the "saved" estimate is measured against, and the rough per-tier token averages it multiplies dispatch counts by (subagent tokens aren't in the transcript, so this is the honest proxy).
 - `pricing_usd_per_mtok` — per-model input/output prices used for the cost estimate; edit these to match your actual plan.
 
@@ -118,7 +119,7 @@ Other useful knobs, all in `config/router.config.json`:
 - **Agents** (`agents/*.md`) — five tiered subagents, each pinned to a `model` + `effort`. Loaded only when dispatched, so the rich guardrails in their bodies cost nothing until they run.
 - **Skill** (`skills/model-router/SKILL.md`) — the full policy: decision procedure, escalation protocol, parallelism and supervision guidance, anti-patterns. Lazy-loaded, zero cost until consulted.
 - **Hooks** (`hooks/hooks.json`) — `UserPromptSubmit` runs `bin/classify.sh` (the active classifier); `PreToolUse(Task)` runs `bin/log-dispatch.sh` (the dispatch ledger).
-- **`bin/` scripts** — `classify.sh` (heuristics + optional Haiku fallback, fail-open), `log-dispatch.sh` (append-only JSONL logger), `router-stats.sh` (leads with the ledger's per-tier/per-model delegation table, adds main-loop transcript tokens, and estimates what delegation kept off the baseline).
+- **`bin/` scripts** — `classify.sh` (heuristics + optional Haiku fallback, fail-open; also logs each prompt's routed tier to the classifications ledger), `log-dispatch.sh` (append-only JSONL logger), `router-stats.sh` (opens with a per-request "router suggestions" table from the classifications ledger, then the dispatch ledger's per-tier/per-model delegation table, main-loop transcript tokens, and an estimate of what delegation kept off the baseline).
 - **`config/`** — `router.config.json` (tiers, profiles, classifier knobs, pricing) and `rules.json` (classifier pattern rules). The single source of truth for every model ID, so nothing rots when a model is renamed.
 - **`skills/router-stats/SKILL.md`** — wires the `/router-stats` command to `bin/router-stats.sh` and adds the "these are estimates" caveat automatically.
 - **`.claude-plugin/`** — `plugin.json` and `marketplace.json`, so the whole thing installs as a single Claude Code plugin.
@@ -131,4 +132,4 @@ Other useful knobs, all in `config/router.config.json`:
 - **The Haiku fallback needs `ANTHROPIC_API_KEY`.** Without it, the classifier still runs — it just relies on the local heuristics in `rules.json` and abstains (no hint) on genuinely ambiguous prompts instead of calling out to Haiku.
 - **Fixed overhead per turn:** the always-loaded stub is roughly 15 lines, and the classifier hook runs one fast local script per prompt. Both are designed to cost less than the first delegated search repays.
 - The plugin ships with an English stub by default (`locales/stub.en.md`); a French version is in `locales/stub.fr.md` if you prefer to route in French — routing behavior itself is language-independent.
-- No secrets or project data are included — this is pure editor configuration plus a local, append-only telemetry ledger under `~/.claude/router/`.
+- No secrets or project data are included — this is pure editor configuration plus local, append-only telemetry ledgers under `~/.claude/router/` (`dispatches.jsonl` and `classifications.jsonl`).

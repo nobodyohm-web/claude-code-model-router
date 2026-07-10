@@ -47,6 +47,26 @@ if [ -r "$LEDGER" ]; then
     | sort_by(-.count)' "$LEDGER" 2>/dev/null || echo '[]')"
 fi
 
+# --- classification rows by tier (what the router SUGGESTED per request) ---------------------
+# Separate honest source from the dispatch ledger: every classified prompt (incl. "ambiguous"),
+# logged by classify.sh even when no subagent was dispatched. Path mirrors the dispatch ledger's
+# directory unless telemetry.classifications_path overrides it.
+CLOG="$(jq -r '.telemetry.classifications_path // ""' "$CONFIG" 2>/dev/null || echo "")"
+if [ -z "$CLOG" ]; then
+  # mirror classify.sh: derive from the CONFIG ledger_path, NOT $LEDGER (which --ledger can override).
+  cfg_led="$(jq -r '.telemetry.ledger_path // "~/.claude/router/dispatches.jsonl"' "$CONFIG" 2>/dev/null || echo "~/.claude/router/dispatches.jsonl")"
+  cfg_led="${cfg_led/#\~/$HOME}"
+  CLOG="$(dirname "$cfg_led")/classifications.jsonl"
+else CLOG="${CLOG/#\~/$HOME}"; fi
+clf_rows='[]'
+if [ -r "$CLOG" ]; then
+  clf_rows="$(jq -s --arg scope "$SCOPE" --arg sid "$SESSION" '
+    (if $scope=="session" and $sid!="" then map(select(.session==$sid)) else . end)
+    | group_by(.tier)
+    | map({tier: .[0].tier, model: (.[0].model // ""), count: length})
+    | sort_by(-.count)' "$CLOG" 2>/dev/null || echo '[]')"
+fi
+
 # --- locate transcript (main loop) -----------------------------------------------------------
 if [ -z "$TRANSCRIPT" ]; then
   TRANSCRIPT="$(ls -t "$HOME"/.claude/projects/*/*.jsonl 2>/dev/null | head -n1 || true)"
@@ -76,6 +96,7 @@ fi
 # --- assemble the report (jq does all arithmetic against config) -----------------------------
 report="$(jq -n \
   --argjson disp "$disp_rows" \
+  --argjson clf "$clf_rows" \
   --argjson usage "$usage_json" \
   --slurpfile cfg "$CONFIG" '
   $cfg[0] as $c
@@ -101,7 +122,11 @@ report="$(jq -n \
           output: ($u.output // 0),
           cost: cost($u; $p) }
     )) as $mrows
+  | ($clf | map(.count) | add // 0) as $ctotal
+  | ($clf | map(.tier as $t | .count as $n
+      | . + { share: (if $ctotal>0 then ($n/$ctotal*100) else 0 end) })) as $crows
   | { baseline_model: $baseline,
+      classifications: { total: $ctotal, rows: $crows },
       dispatches: { total: $total, rows: $drows,
                     est_saved: ($drows | map(.est_saved) | add // 0) },
       transcript: { models: $mrows,
@@ -124,6 +149,16 @@ printf '%s' "$report" | jq -r '
 
   "Model Router — who did the work",
   "================================",
+  "",
+  "Router suggestions per request (from classify.sh — the tier routed for each prompt):",
+  ( if (.classifications.total // 0) == 0
+    then "  (no classifications logged yet — send a few prompts; only very short ones are skipped)"
+    else ( ("  " + ("tier"|pad(12)) + ("model"|pad(20)) + ("count"|pad(8)) + "share"),
+           (.classifications.rows[]
+             | "  " + (.tier|pad(12)) + ((.model // "-")|pad(20))
+                    + ((.count|tostring)|pad(8)) + ((.share|round|tostring) + "%")),
+           ("  " + ("total"|pad(12)) + (""|pad(20)) + ((.classifications.total|tostring)|pad(8))) )
+    end ),
   "",
   "Delegations by tier (from ledger — this is who actually ran):",
   ( if (.dispatches.total // 0) == 0
