@@ -170,4 +170,15 @@
       ]
     }
   ]
+  ,"effort_signals": {
+    "up": [
+      "soigneusement", "en profondeur", "minutieu(x|se)", "exhausti(f|ve)",
+      "sois (bien )?rigoureux", "ne rate rien", "prends ton temps",
+      "thoroughly", "carefully", "be rigorous", "in depth", "leave nothing", "exhaustive"
+    ],
+    "down": [
+      "rapidement", "vite fait", "juste un(e)?", "en gros", "grosso modo", "sans trop",
+      "quick(ly)?", "just a", "roughly", "a quick", "don'?t overthink"
+    ]
+  }
 }

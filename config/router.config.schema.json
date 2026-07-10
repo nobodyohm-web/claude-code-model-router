@@ -41,6 +41,20 @@
         }
       }
     },
+    "effort_variants": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "agent":  { "type": "string" },
+            "model":  { "type": "string" },
+            "effort": { "type": "string" }
+          }
+        }
+      }
+    },
     "profiles": {
       "type": "object",
       "additionalProperties": {
@@ -66,7 +80,8 @@
               "output": { "type": "number" }
             }
           }
-        }
+        },
+        "effort_output_multiplier": { "type": "object", "additionalProperties": { "type": "number" } }
       }
     },
     "pricing_usd_per_mtok": {

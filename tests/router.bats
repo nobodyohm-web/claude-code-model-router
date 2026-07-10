@@ -195,3 +195,23 @@ setup() {
 
   rm -rf "$tmproot"
 }
+
+# --- config: effort keys (effort_signals, effort_variants, effort_output_multiplier) ----------
+
+@test "config: effort keys are present and well-formed" {
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  run jq -e '.effort_signals.up and .effort_signals.down' "$ROOT/config/rules.json"
+  [ "$status" -eq 0 ]
+  run jq -e '.effort_variants.hard.medium.agent == "deep-opus-medium"
+            and .effort_variants.standard.high.agent == "worker-sonnet-high"' "$ROOT/config/router.config.json"
+  [ "$status" -eq 0 ]
+  run jq -e '.stats.effort_output_multiplier.high == 1.0' "$ROOT/config/router.config.json"
+  [ "$status" -eq 0 ]
+}
+
+@test "config: variant agent files exist with pinned model+effort" {
+  grep -q 'model: opus'   "$ROOT/agents/deep-opus-medium.md"
+  grep -q 'effort: medium' "$ROOT/agents/deep-opus-medium.md"
+  grep -q 'model: sonnet' "$ROOT/agents/worker-sonnet-high.md"
+  grep -q 'effort: high'  "$ROOT/agents/worker-sonnet-high.md"
+}

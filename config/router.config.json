@@ -22,6 +22,10 @@
     "hard":       { "label": "hard but well-posed reasoning",         "agent": "deep-opus",    "model": "claude-opus-4-8",   "effort": "high" },
     "complex":    { "label": "complex / novel / ambiguous",           "agent": "deep-fable",   "model": "claude-fable-5",    "effort": "xhigh" }
   },
+  "effort_variants": {
+    "hard":     { "medium": { "agent": "deep-opus-medium",   "model": "claude-opus-4-8", "effort": "medium" } },
+    "standard": { "high":   { "agent": "worker-sonnet-high", "model": "claude-sonnet-5", "effort": "high" } }
+  },
   "profiles": {
     "quality-first": { "model": "opus[1m]",   "effortLevel": "high",   "note": "Opus orchestrates, delegates down, escalates to Fable." },
     "balanced":      { "model": "sonnet[1m]", "effortLevel": "medium", "note": "Sonnet orchestrates, Opus is the hard tier, Fable for complex." },
@@ -35,7 +39,8 @@
       "standard":   { "input": 30000, "output": 6000 },
       "hard":       { "input": 40000, "output": 8000 },
       "complex":    { "input": 60000, "output": 12000 }
-    }
+    },
+    "effort_output_multiplier": { "low": 0.4, "medium": 0.6, "high": 1.0, "xhigh": 1.4, "max": 1.8 }
   },
   "pricing_usd_per_mtok": {
     "claude-haiku-4-5":  { "input": 1.0,  "output": 5.0 },
