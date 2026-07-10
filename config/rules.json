@@ -79,6 +79,7 @@
     {
       "tier": "complex",
       "weight": 4,
+      "_comment": "Fable tier. Includes advanced-planning / design-decision signals so plans and architecture reasoning escalate to Fable rather than being absorbed inline on Opus. Bare 'plan the steps' stays out (that is standard/hard); this matches deliberate planning and design-choice language.",
       "patterns": [
         "think (hard|deeply|carefully|step by step)",
         "ultrathink",
@@ -95,7 +96,20 @@
         "migrate the (whole|entire) (codebase|repo|system)",
         "novel|ambiguous|ill[- ]defined",
         "cross[- ]cutting",
-        "trade[- ]?offs? between"
+        "trade[- ]?offs? between",
+        "make (me )?a plan|write (up )?a plan|draft (a|the) plan|plan of attack",
+        "plan (out )?(the|a|an|this) (architecture|approach|migration|refactor|rollout|implementation|redesign|rewrite)",
+        "what.?s the best (way|approach|design|strategy) (to|for)",
+        "best (way|approach) to (design|architect|structure|model|refactor|scale)",
+        "how should (we|i|you) (approach|design|structure|architect|model)",
+        "which (approach|design|strategy) (is|should|would|makes|do)",
+        "compare (the )?(approaches|options|designs|strategies)",
+        "weigh (the )?(options|trade|pros)",
+        "pros and cons",
+        "design (decision|the approach|a strategy|an approach)",
+        "come up with (a|an) (approach|strategy|design|plan)",
+        "roadmap for",
+        "architectural (decision|choice|approach)"
       ]
     }
   ]

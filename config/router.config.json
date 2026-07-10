@@ -27,6 +27,16 @@
     "balanced":      { "model": "sonnet[1m]", "effortLevel": "medium", "note": "Sonnet orchestrates, Opus is the hard tier, Fable for complex." },
     "max-savings":   { "model": "haiku",      "effortLevel": "low",    "note": "Haiku pilots and delegates almost everything upward." }
   },
+  "stats": {
+    "baseline_model": "claude-opus-4-8",
+    "est_tokens_per_dispatch": {
+      "search":     { "input": 8000,  "output": 1500 },
+      "mechanical": { "input": 6000,  "output": 1200 },
+      "standard":   { "input": 30000, "output": 6000 },
+      "hard":       { "input": 40000, "output": 8000 },
+      "complex":    { "input": 60000, "output": 12000 }
+    }
+  },
   "pricing_usd_per_mtok": {
     "claude-haiku-4-5":  { "input": 1.0,  "output": 5.0 },
     "claude-sonnet-5":   { "input": 3.0,  "output": 15.0 },
