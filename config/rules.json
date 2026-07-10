@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "_comment": "Heuristic classifier signals. The classifier lowercases the prompt, scores each tier by summing the weight of every matching pattern (POSIX ERE), and picks the top tier. If the top score is 0, or its lead over the runner-up is smaller than classifier.confidence_margin, the prompt is 'ambiguous' and (if enabled) the Haiku fallback decides. Patterns are intentionally conservative: better to abstain and fall back than to mis-route.",
+  "rules": [
+    {
+      "tier": "search",
+      "weight": 3,
+      "patterns": [
+        "where (is|are|does|do|can i find)",
+        "which file",
+        "locate the",
+        "find (all|the|every|where)",
+        "search (for|the codebase)",
+        "look for",
+        "grep",
+        "list (all|the|every)",
+        "usages? of",
+        "references? to",
+        "who (calls|uses)",
+        "how is [a-z_]+ (used|called|wired)",
+        "trace (where|how)",
+        "map (out )?the"
+      ]
+    },
+    {
+      "tier": "mechanical",
+      "weight": 3,
+      "patterns": [
+        "rename",
+        "reformat|re-format|format (this|the|it)",
+        "fix (the )?(typo|import|indentation|whitespace)",
+        "bump (the )?version",
+        "add a (comment|newline|docstring)",
+        "run (the )?(prettier|eslint --fix|lint fix|formatter)",
+        "change the (string|constant|value|label) (to|from)",
+        "update the copyright",
+        "one[- ]liner",
+        "delete the (line|file|comment)",
+        "replace all [\"'`]"
+      ]
+    },
+    {
+      "tier": "standard",
+      "weight": 2,
+      "patterns": [
+        "implement (a|the|an)",
+        "add (a|an|the) (feature|endpoint|route|method|function|component|button|field|column|test)",
+        "write (a|the|some|unit|integration) (test|tests|function|component|helper)",
+        "add tests?",
+        "create (a|an|the) (component|module|class|helper|util|endpoint)",
+        "refactor (the|this) [a-z_]+ (into|to|so)",
+        "wire up",
+        "hook (it|this) up",
+        "build (a|the|an) (form|page|view|handler|parser)",
+        "migrate (this|the) (test|file|component)"
+      ]
+    },
+    {
+      "tier": "hard",
+      "weight": 3,
+      "patterns": [
+        "why (does|is|are|do|doesn'?t|won'?t|isn'?t)",
+        "root cause",
+        "debug (this|the|why)",
+        "race condition",
+        "deadlock|livelock",
+        "memory leak",
+        "performance (issue|problem|regression|bottleneck)",
+        "optimi[sz]e (the|this)",
+        "flaky test",
+        "intermittent(ly)? fail",
+        "design (the|a) (architecture|schema|data model|interface)",
+        "refactor across",
+        "subtle bug",
+        "corrupt(s|ed|ion)?",
+        "off[- ]by[- ]one"
+      ]
+    },
+    {
+      "tier": "complex",
+      "weight": 4,
+      "patterns": [
+        "think (hard|deeply|carefully|step by step)",
+        "ultrathink",
+        "this is (really |quite )?tricky",
+        "you keep (getting|failing|breaking)",
+        "from scratch",
+        "greenfield",
+        "design (a|an|the) (whole |entire |new )?system",
+        "open[- ]ended",
+        "not sure how (to|we|i)",
+        "several (competing |different )?approaches",
+        "re[- ]?architect",
+        "rewrite the (whole|entire|codebase|system)",
+        "migrate the (whole|entire) (codebase|repo|system)",
+        "novel|ambiguous|ill[- ]defined",
+        "cross[- ]cutting",
+        "trade[- ]?offs? between"
+      ]
+    }
+  ]
+}

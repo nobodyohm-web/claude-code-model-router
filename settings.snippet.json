@@ -2,6 +2,6 @@
   "model": "opus[1m]",
   "effortLevel": "high",
   "env": {
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-4-5-20251001"
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-4-5"
   }
 }

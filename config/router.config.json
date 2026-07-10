@@ -1,0 +1,36 @@
+{
+  "$schema": "./router.config.schema.json",
+  "version": 2,
+  "profile": "quality-first",
+  "locale": "en",
+  "classifier": {
+    "enabled": true,
+    "haiku_fallback": true,
+    "fallback_model": "claude-haiku-4-5",
+    "min_prompt_chars": 16,
+    "confidence_margin": 2,
+    "inject_hint": true
+  },
+  "telemetry": {
+    "enabled": true,
+    "ledger_path": "~/.claude/router/dispatches.jsonl"
+  },
+  "tiers": {
+    "search":     { "label": "broad search / discovery",              "agent": "Explore",      "model": "claude-haiku-4-5",  "effort": "low" },
+    "mechanical": { "label": "mechanical single-file edit",           "agent": "quick-haiku",  "model": "claude-haiku-4-5",  "effort": "low" },
+    "standard":   { "label": "standard self-contained coding",        "agent": "worker-sonnet","model": "claude-sonnet-5",   "effort": "medium" },
+    "hard":       { "label": "hard but well-posed reasoning",         "agent": "deep-opus",    "model": "claude-opus-4-8",   "effort": "high" },
+    "complex":    { "label": "complex / novel / ambiguous",           "agent": "deep-fable",   "model": "claude-fable-5",    "effort": "xhigh" }
+  },
+  "profiles": {
+    "quality-first": { "model": "opus[1m]",   "effortLevel": "high",   "note": "Opus orchestrates, delegates down, escalates to Fable." },
+    "balanced":      { "model": "sonnet[1m]", "effortLevel": "medium", "note": "Sonnet orchestrates, Opus is the hard tier, Fable for complex." },
+    "max-savings":   { "model": "haiku",      "effortLevel": "low",    "note": "Haiku pilots and delegates almost everything upward." }
+  },
+  "pricing_usd_per_mtok": {
+    "claude-haiku-4-5":  { "input": 1.0,  "output": 5.0 },
+    "claude-sonnet-5":   { "input": 3.0,  "output": 15.0 },
+    "claude-opus-4-8":   { "input": 5.0,  "output": 25.0 },
+    "claude-fable-5":    { "input": 5.0,  "output": 25.0 }
+  }
+}
