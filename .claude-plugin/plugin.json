@@ -1,7 +1,7 @@
 {
   "name": "model-router",
   "description": "Token-economical, quality-first model & effort router for Claude Code: actively hints the cheapest sufficient tier every turn, enforces it via pinned subagents (Haiku → Fable), and proves the savings with /router-stats.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": { "name": "nobodyohm" },
   "homepage": "https://github.com/nobodyohm-web/claude-code-model-router",
   "repository": "https://github.com/nobodyohm-web/claude-code-model-router",

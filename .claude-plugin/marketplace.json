@@ -3,14 +3,14 @@
   "owner": { "name": "nobodyohm", "url": "https://github.com/nobodyohm-web" },
   "metadata": {
     "description": "The Guided Model Router — route every task to the cheapest sufficient Claude tier, and prove it.",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "plugins": [
     {
       "name": "model-router",
       "source": ".",
       "description": "Active model & effort router: per-turn routing hints, pinned-subagent enforcement, and a /router-stats savings report. Saves tokens for you and for Anthropic while spending Fable/Opus only where they earn it.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "category": "productivity",
       "keywords": ["router", "tokens", "cost", "subagents", "haiku", "opus", "fable"]
     }
