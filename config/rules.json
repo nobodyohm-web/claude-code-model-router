@@ -172,13 +172,13 @@
   ]
   ,"effort_signals": {
     "up": [
-      "soigneusement", "en profondeur", "minutieu(x|se)", "exhausti(f|ve)",
-      "sois (bien )?rigoureux", "ne rate rien", "prends ton temps",
-      "thoroughly", "carefully", "be rigorous", "in depth", "leave nothing", "exhaustive"
+      "\\bsoigneusement\\b", "\\ben profondeur\\b", "\\bminutieu(x|se)\\b", "\\bexhausti(f|ve)\\b",
+      "\\bsois (bien )?rigoureux\\b", "\\bne rate rien\\b", "\\bprends ton temps\\b",
+      "\\bthoroughly\\b", "\\bcarefully\\b", "\\bbe rigorous\\b", "\\bin depth\\b", "\\bleave nothing\\b", "\\bexhaustive\\b"
     ],
     "down": [
-      "rapidement", "vite fait", "juste un(e)?", "en gros", "grosso modo", "sans trop",
-      "quick(ly)?", "just a", "roughly", "a quick", "don'?t overthink"
+      "\\brapidement\\b", "\\bvite fait\\b", "\\bjuste un(e)?\\b", "\\ben gros\\b", "\\bgrosso modo\\b", "\\bsans trop\\b",
+      "\\bquick(ly)?\\b", "\\bjust a\\b", "\\broughly\\b", "\\ba quick\\b", "\\bdon'?t overthink\\b"
     ]
   }
 }

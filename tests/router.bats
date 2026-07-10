@@ -296,3 +296,15 @@ EOF
   [ "$status" -eq 0 ]
   echo "$output" | jq -e '.effort=="xhigh" and .effort_signal=="up" and .effort_enforced==false'
 }
+
+@test "effort: 'just a' does not falsely match inside 'adjust a' (no false downgrade)" {
+  run _classify_hook "debug the intermittent deadlock, adjust a lock ordering assumption"
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e '.tier=="hard" and .effort_signal=="none" and .effort=="high"'
+}
+
+@test "effort: 'roughly' does not falsely match inside 'thoroughly' (up signal survives)" {
+  run _classify_hook "thoroughly add tests for the JSON parser"
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e '.tier=="standard" and .effort_signal=="up" and .agent=="worker-sonnet-high"'
+}
