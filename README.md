@@ -91,6 +91,8 @@ averages in config/router.config.json (stats.est_tokens_per_dispatch), priced vs
 
 The delegation counts are **exact** — every dispatch is logged, so the "who ran" table is ground truth. The transcript section covers the **main loop only**: in real Claude Code a subagent's tokens live in its own context and never enter the main transcript, so they can't be summed there. The "saved" figure is therefore an honest **estimate** — ledger dispatch counts × the rough per-tier token averages in `config/router.config.json` (`stats.est_tokens_per_dispatch`), priced against the baseline model. Edit those averages, the prices, or the baseline and the estimate moves with them — it's not a billed number from Anthropic.
 
+`/router-stats` also prints an **"Effort distribution"** section and an effort column on the delegation table, since effort now varies independently of tier (see `effort_variants` below) — the ledgers log the effort of every classification and dispatch, so you can see not just which tier ran but at what effort.
+
 ## Configure
 
 Everything lives in `config/router.config.json` (tiers → agent/model/effort, classifier knobs, pricing) and `config/rules.json` (the classifier's pattern rules, one weighted rule set per tier).
@@ -112,6 +114,8 @@ Other useful knobs, all in `config/router.config.json`:
 - `telemetry.log_classifications` / `telemetry.classifications_path` — whether `classify.sh` also records the routed tier of every prompt (defaults on; path defaults to `classifications.jsonl` beside the dispatch ledger), so `/router-stats` can show what the router suggested per request even when nothing was delegated.
 - `stats.baseline_model` / `stats.est_tokens_per_dispatch` — the baseline the "saved" estimate is measured against, and the rough per-tier token averages it multiplies dispatch counts by (subagent tokens aren't in the transcript, so this is the honest proxy).
 - `pricing_usd_per_mtok` — per-model input/output prices used for the cost estimate; edit these to match your actual plan.
+- `effort_variants` / `stats.effort_output_multiplier` — the tier×effort agents the classifier can route to, and the per-effort output-cost weights `/router-stats` uses to estimate effort-aware savings.
+- `effort_signals` (in `rules.json`) — quick/thorough phrases that modulate effort ±1 independently of the tier.
 
 ## How it works
 

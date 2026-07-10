@@ -57,6 +57,22 @@ This policy isn't just guidance anymore — two hooks make it live:
   signals in `config/rules.json`). To change a model, edit the config — model names elsewhere in
   this document are illustrative, the config is authoritative.
 
+## Effort as an independent lever (v2.2)
+
+Effort is no longer bolted to the tier. The classifier reads quick/thorough signals
+(`config/rules.json` → `effort_signals`) and applies a **±1 modulation** to the tier's default
+effort. Where a variant agent exists it is enforced:
+
+- **hard + "quick/just"** → `deep-opus-medium` (Opus·medium): the answer is knowable, skip the
+  full high-effort pass. If it fails, escalate **effort first** — retry on `deep-opus` (Opus·high)
+  before bumping the model to Fable.
+- **standard + "carefully/thoroughly"** → `worker-sonnet-high` (Sonnet·high): more reasoning
+  without paying for a bigger model. If it needs cross-file architecture, escalate to `deep-opus`.
+
+Where no variant exists the signal is still **logged** (visible in `/router-stats`) but not
+enforced — data for adding future variants. The ledgers now carry the effort of every
+classification and dispatch.
+
 ## Escalate UP to Fable when ≥1 holds
 
 - Open-ended design with no established pattern to follow; the "right answer" isn't knowable up front.
