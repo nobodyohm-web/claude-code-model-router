@@ -17,7 +17,7 @@
 - Tier default efforts (already in config, do not change): search=low, mechanical=low, standard=medium, hard=high, complex=xhigh.
 - Shell style: quote expansions; `# shellcheck disable=SC2088` above any line where `~` is a jq default string expanded later via `${var/#\~/$HOME}`.
 - English for code, identifiers, docstrings, commit messages.
-- Keep CI green: `shellcheck bin/*.sh` and `bats tests/router.bats`.
+- Keep CI green: `shellcheck -S error bin/*.sh` (the CI severity — info/warning notes like SC2012/SC2088 do NOT fail CI, only `error` does) and `bats tests/router.bats`.
 - Run all commands from repo root: `~/Desktop/Root/claude-code-model-router`.
 
 ---
