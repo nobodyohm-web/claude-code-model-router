@@ -36,6 +36,18 @@ jq() {
   { printf '%s' "$_out" | tr -d '\r'; echo; }
 }
 
+# --- character-wise matching for non-ASCII rules ----------------------------------------------
+# rules.json ships FR patterns containing multi-byte characters, e.g. `o[uù]`. With no locale
+# set (the Git Bash default) grep -E matches BYTES, so that bracket expression degrades into a
+# set of three bytes: it consumes "o" + 0xC3 and then expects a space but finds 0xB9. The FR
+# rules therefore never fire. Only set a locale when the environment has not chosen one.
+# Spelling varies by platform (C.UTF-8 vs C.utf8), so take whatever the system actually lists.
+case "${LC_ALL:-${LANG:-}}" in
+  *UTF-8*|*utf-8*|*UTF8*|*utf8*) ;;
+  *) _loc="$(locale -a 2>/dev/null | grep -iE '^(C|en_US)\.utf-?8$' | head -1)"
+     [ -n "${_loc:-}" ] && export LC_ALL="$_loc" ;;
+esac
+
 # --- locate plugin root & config -------------------------------------------------------------
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$SELF_DIR/.." && pwd)}"
