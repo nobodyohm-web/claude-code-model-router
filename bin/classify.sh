@@ -16,6 +16,26 @@
 # NOTE: intentionally NO `set -e` — we handle every failure and always exit 0.
 set -u
 
+# --- jq output normalisation (Windows) --------------------------------------------------------
+# jq.exe writes stdout in TEXT mode, so on Git Bash/MSYS2 every value it emits carries a
+# trailing CR. Unstripped that breaks the router twice over, both silently:
+#   * `while read -r pat` leaves the CR attached, so grep searches for "<pattern><CR>" and
+#     no rule ever matches — every prompt scores 0 and routes to "ambiguous".
+#   * scalar reads become "true<CR>", so [ "$enabled" = "true" ] is false and the `// default`
+#     fallbacks below are unreachable.
+# Wrapping jq once normalises all call sites. jq's exit status is preserved so the existing
+# `|| echo <default>` fallbacks still fire.
+# NOTE: the tr argument must be the two-character escape '\r', NOT a literal CR byte — bash
+# strips literal CRs while parsing a script, even inside quotes, leaving a no-op `tr -d ''`.
+_JQ_BIN="$(command -v jq 2>/dev/null || true)"
+jq() {
+  [ -n "$_JQ_BIN" ] || return 127
+  local _out _st
+  _out="$("$_JQ_BIN" "$@")"; _st=$?
+  [ "$_st" -eq 0 ] || return "$_st"
+  { printf '%s' "$_out" | tr -d '\r'; echo; }
+}
+
 # --- locate plugin root & config -------------------------------------------------------------
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$SELF_DIR/.." && pwd)}"
@@ -69,7 +89,9 @@ haiku_classify() {
 }
 
 # jq is required to read config/rules and to emit hook JSON. Without it we cannot route safely.
-if ! have jq; then abstain; fi
+# Tests _JQ_BIN, not `have jq`: the normalisation wrapper above IS a function named jq, so
+# `command -v jq` would succeed even with no jq installed.
+if [ -z "$_JQ_BIN" ]; then abstain; fi
 [ -r "$CONFIG" ] || abstain
 [ -r "$RULES" ]  || abstain
 

@@ -9,7 +9,24 @@ ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$SELF_DIR/.." && pwd)}"
 CONFIG="$ROOT/config/router.config.json"
 
 have() { command -v "$1" >/dev/null 2>&1; }
-have jq || exit 0
+
+# jq.exe writes stdout in TEXT mode on Windows, appending a CR to every value it emits, which
+# corrupts the ledger fields written below. Normalise once; see bin/classify.sh for the full
+# explanation. jq's exit status is preserved so `|| echo <default>` fallbacks still fire.
+# NOTE: must be the two-character escape '\r', not a literal CR — bash strips literal CRs while
+# parsing a script, even inside quotes, leaving a no-op `tr -d ''`.
+_JQ_BIN="$(command -v jq 2>/dev/null || true)"
+jq() {
+  [ -n "$_JQ_BIN" ] || return 127
+  local _out _st
+  _out="$("$_JQ_BIN" "$@")"; _st=$?
+  [ "$_st" -eq 0 ] || return "$_st"
+  { printf '%s' "$_out" | tr -d '\r'; echo; }
+}
+
+# Tests _JQ_BIN, not `have jq`: the wrapper above IS a function named jq, so `command -v jq`
+# would succeed even with no jq installed.
+[ -n "$_JQ_BIN" ] || exit 0
 
 RAW="$(cat 2>/dev/null || true)"
 [ -n "$RAW" ] || exit 0
