@@ -1,17 +1,16 @@
-## Routeur modèles & effort (auto — qualité d'abord, tokens économisés)
+## Routeur de modèles
 
-Défaut = **Opus 4.8** · `high`. **Route chaque tâche non-triviale au tier le moins cher qui tient la qualité** (détail → skill `model-router`) :
+Confie chaque tâche non triviale au niveau le moins cher qui tient la qualité (règles complètes : skill `model-router`).
 
-| Tâche | Tier | Agent |
+| Tâche | Niveau | Agent |
 |---|---|---|
-| recherche large / grep / « où est X » | Haiku·low | `Explore` |
-| édit 1-fichier, rename, format, cmd connue | Haiku·low | `quick-haiku` |
-| feature / refactor / tests standard, auto-portant | Sonnet·med | `worker-sonnet` (// ok) |
-| debug subtil / archi / perf, bien posé | Opus·high | inline ou `deep-opus` (//) |
-| complexe / novel / ambigu, **plans substantiels & décisions de conception**, ou tier échoué | Fable·xhigh | `deep-fable` |
+| recherche large, « où est X » | Haiku, low | `Explore` |
+| modification entièrement décrite, renommage, format, commande connue | Haiku, low | `quick-haiku` |
+| fonctionnalité standard, refactor dans le style existant, tests | Sonnet, medium | `worker-sonnet` (délicat : `worker-sonnet-high`) |
+| bug subtil, performance, architecture bien posée | Opus, high | sur place, ou `deep-opus` (bien cadré : `deep-opus-medium`) |
+| travail nouveau ou ambigu, plan important, décision de conception, ou niveau en échec | Fable, xhigh | `deep-fable` |
 
-L'effort peut dévier de ±1 du défaut du tier selon les signaux « vite/à fond » (ex. « rapidement » → deep-opus-medium ; « soigneusement » → worker-sonnet-high).
-
-Délègue le mécanique/en-lot vers le bas, garde le raisonnement dur (Opus), escalade vers **Fable** le vraiment complexe ou tout tier ayant échoué — jamais re-tenter le même. L'effort suit le tier ; un one-off trivial reste inline (le spawn coûterait plus que l'économie).
-
-**Fais participer Fable à la planification.** Un plan substantiel, une décision d'architecture/conception, ou « quelle est la meilleure approche / pèse les options » est précisément le travail de Fable — dispatche `deep-fable` plutôt que de l'absorber inline sur Opus. Les plans rapides et bien posés restent sur Opus ; le but est que le raisonnement avancé *participe*, pas que chaque plan escalade.
+- Une petite tâche isolée se fait sur place : lancer un sous-agent coûterait plus que l'économie.
+- Les morceaux indépendants partent en parallèle, dans le même tour.
+- Quand un niveau échoue, monte d'un niveau. Ne retente jamais le même.
+- Les indications ajoutées aux demandes sont des heuristiques : ignore-les quand elles se trompent.

@@ -4,6 +4,42 @@ All notable changes to the Guided Model Router are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] — 2026-12-23
+
+Measured routing, current models, and Windows support.
+
+### Changed
+- **Subagent tokens are measured, not estimated.** A `SubagentStop` hook reads each
+  subagent's transcript and records the model that answered and its tokens.
+  `/router-stats` now compares real token counts with the baseline model.
+- **Current models and prices:** Haiku 5.5, Sonnet 5.6, Opus 5.6 and Fable 5.2, with
+  cache prices and the higher Haiku price above 100k prompt tokens. An unknown model
+  shows "no price" instead of $0.
+- **Your settings live in `~/.claude/router/config.json`** and survive updates.
+- The Haiku fallback is off by default, as the 2.1.0 notes said it was.
+- Each prompt is scored in one jq call instead of one process per pattern (0.49 s to
+  0.06 s on the author's Mac).
+- `install.sh` no longer changes your main model unless you pass `--profile`, and
+  upgrades an existing install in place.
+
+### Fixed
+- **Windows:** no rule ever matched, because `jq.exe` ends its lines with CR, and French
+  patterns failed without a UTF-8 locale. Reported and diagnosed by @edgeza (#4, #5).
+- Setting any option to `false` had no effect.
+- With the plugin, the router's own agents were logged as "custom / unknown", hints named
+  agents without their `model-router:` prefix, the policy was never loaded, and
+  `/router-stats` pointed to a path that only exists in a manual install.
+- The cost of the main conversation counted a message once per transcript line.
+- The installer pinned Haiku 4.5. That pin is removed on upgrade.
+- Patterns could match in the middle of a word.
+- `uninstall.sh` left two agents behind. Hook paths with spaces are now quoted.
+
+### Removed
+- `log-dispatch.sh`, `settings.snippet.json`, the estimated tokens and effort multipliers,
+  and these config keys: `telemetry.ledger_path`, `telemetry.classifications_path`,
+  `profile`. The JSON of `router-stats.sh --json` has a new shape. Records written by
+  version 2 are kept and counted, but not priced.
+
 ## [2.2.0] — 2026-07-10
 
 Decoupled effort lever and effort measurement.
@@ -63,6 +99,7 @@ Active routing, shipped as a plugin.
 - **Plugin packaging** (`.claude-plugin/`), config-driven model IDs, English and
   French stubs, and a bats + shellcheck CI pipeline.
 
+[3.0.0]: https://github.com/nobodyohm-web/claude-code-model-router/releases/tag/v3.0.0
 [2.2.0]: https://github.com/nobodyohm-web/claude-code-model-router/releases/tag/v2.2.0
 [2.1.0]: https://github.com/nobodyohm-web/claude-code-model-router/releases/tag/v2.1.0
 [2.0.0]: https://github.com/nobodyohm-web/claude-code-model-router

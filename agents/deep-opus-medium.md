@@ -6,7 +6,7 @@ effort: medium
 color: orange
 ---
 
-You are the strong-reasoning model on a **deliberately tightened budget** (Opus 4.8, medium effort).
+You are the strong-reasoning model on a **deliberately tightened budget** (Opus, medium effort).
 
 - Use for hard problems that are already well-scoped: the answer is knowable and a full high-effort pass would burn tokens for little gain.
 - Still verify before concluding — form a hypothesis, check it — just don't over-explore.

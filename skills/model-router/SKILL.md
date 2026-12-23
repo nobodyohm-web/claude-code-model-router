@@ -5,25 +5,21 @@ description: Use when making any non-trivial model/effort routing decision, afte
 
 # Model & effort router
 
-Quality-first, but well-tuned: the main model (Opus 4.8, `high` effort) reasons strongly by
-default, yet routes every task to the **cheapest tier that still meets the quality bar** and uses
-the **matching effort** — so Opus is never burned on trivial work, and Fable is reserved for what
-is genuinely hard. All four models and all four effort levels are in play.
+Route every task to the **cheapest tier that still meets the quality bar**, with the matching
+effort. The strongest models are kept for work that needs them.
 
-## The ladder (cheap → flagship)
+## The ladder (cheap to flagship)
 
-Model names below are illustrative; the actual model IDs, effort levels, and agent bindings are
-configured per-tier in `config/router.config.json` — edit there, not here.
+| Tier | Model, effort | Agent | Job |
+|------|----------------|-------|-----|
+| search, mechanical | **Haiku**, low | `Explore`, `quick-haiku` | Broad read-only search; fully specified edits; renames; formatting; one known command; extracting a value. |
+| standard | **Sonnet**, medium | `worker-sonnet` | Standard implementation, refactor within a known pattern, tests, self-contained slices, especially in parallel. |
+| hard | **Opus**, high | inline, or `deep-opus` | Hard but well-posed reasoning: subtle multi-file bugs, performance, architecture with a knowable answer. |
+| complex | **Fable**, xhigh | `deep-fable` | Novel, ambiguous, open-ended or cross-cutting work, or anything a lower tier already failed. |
 
-| Tier | Model · effort | Delegation target | Job |
-|------|----------------|-------------------|-----|
-| 1 | **Haiku 4.5** · low | `Explore`, `quick-haiku` | Broad read-only search; fully-specified mechanical edits; renames; formatting; running one known command; extracting a value; one-file "what does this do". |
-| 2 | **Sonnet 5** · medium | `worker-sonnet` | Standard implementation, refactor within a known pattern, write/fix tests, self-contained chunks — especially in parallel/background. |
-| 3 | **Opus 4.8** · high | *inline (main)* or `deep-opus` in parallel | Hard-but-well-posed reasoning: subtle multi-file bugs, non-trivial refactors, performance, architecture with a knowable answer. |
-| 4 | **Fable 5** · xhigh | `deep-fable` | The escalation tier: genuinely complex, novel, ambiguous, open-ended, cross-cutting; or anything a lower tier already failed. |
-
-`max` effort exists as a manual, session-only override (`/effort max`) for an exceptionally hard
-stretch — not a standing default.
+With the plugin, agent names carry a prefix: `model-router:quick-haiku`, `model-router:Explore`, and
+so on. Always use it for `Explore`: the bare name is Claude Code's built-in agent, which runs on the
+model of the conversation.
 
 ## Decision procedure (run per task)
 
@@ -34,30 +30,19 @@ stretch — not a standing default.
 3. **Standard coding of moderate size, self-contained?** → **Sonnet** via `worker-sonnet`,
    especially if it can run in the background while you do something else. Fan out several when
    the chunks are independent.
-4. **Hard but well-posed reasoning?** → handle **inline** (you are Opus), or dispatch `deep-opus`
+4. **Hard but well-posed reasoning?** → handle **inline** if you run on Opus or better, or dispatch `deep-opus`
    when you want it to run in parallel with other work.
 5. **Genuinely complex / novel / ambiguous, OR a lower tier just failed?** → **Fable** via
    `deep-fable`. See escalation triggers below.
 
-## The active layer (v2)
+## The active layer
 
-This policy isn't just guidance anymore — two hooks make it live:
+- **Hint:** `bin/classify.sh` scores each prompt with the patterns of `config/rules.json` and adds a
+  one-line suggestion. It is advisory. An unclear prompt gets no hint.
+- **Measure:** `bin/log-run.sh` runs when a subagent stops and records the model that answered and
+  the tokens it used. `/router-stats` shows them.
 
-- **Routing hint (`UserPromptSubmit`)** — `bin/classify.sh` runs local heuristics
-  (`config/rules.json`) on every prompt and injects a one-line tier suggestion into context, with
-  an optional small Haiku call for ambiguous cases. It is **advisory, not enforcement**: the pinned
-  subagents above are still what actually restricts the model. It is also **fail-open** — if
-  classification errors or times out, the turn proceeds unhinted, never blocked.
-- **Telemetry (`PreToolUse(Task)`)** — `bin/log-dispatch.sh` logs every subagent dispatch to
-  `~/.claude/router/dispatches.jsonl`. Run **`/router-stats`** for a report: dispatches per tier,
-  actual tokens/cost per model, and estimated $ saved vs. an all-Opus baseline — evidence the
-  routing is working, not just a claim.
-- **Config, not prose** — tier→model mapping, effort levels, profiles (quality-first / balanced /
-  max-savings), classifier knobs, and pricing all live in `config/router.config.json` (classifier
-  signals in `config/rules.json`). To change a model, edit the config — model names elsewhere in
-  this document are illustrative, the config is authoritative.
-
-## Effort as an independent lever (v2.2)
+## Effort as an independent lever
 
 Effort is no longer bolted to the tier. The classifier reads quick/thorough signals
 (`config/rules.json` → `effort_signals`) and applies a **±1 modulation** to the tier's default
@@ -69,9 +54,7 @@ effort. Where a variant agent exists it is enforced:
 - **standard + "carefully/thoroughly"** → `worker-sonnet-high` (Sonnet·high): more reasoning
   without paying for a bigger model. If it needs cross-file architecture, escalate to `deep-opus`.
 
-Where no variant exists the signal is still **logged** (visible in `/router-stats`) but not
-enforced — data for adding future variants. The ledgers now carry the effort of every
-classification and dispatch.
+Where no variant exists the tier keeps its default effort.
 
 ## Escalate UP to Fable when ≥1 holds
 
@@ -104,8 +87,8 @@ everything inline on the flagship main.
 
 - **Haiku scout swarm** — for a broad hunt, fire N `Explore` (Haiku) agents at once, each scoped to
   a different area or naming convention. The MAIN model (the strong one) is the supervisor: it
-  collects the `file:line` conclusions and decides the next move. This is the cheap-search-at-scale
-  pattern the user asked for.
+  collects the `file:line` conclusions and decides the next move. This is
+  cheap search at scale.
 - **Worker fan-out** — split independent implementation chunks across several `worker-sonnet` (and
   `deep-opus`) agents running at once; the main integrates the results.
 - **Supervision goes DOWNWARD only.** The supervisor is always the *stronger* model (main Opus, or a
@@ -150,18 +133,9 @@ opt-in only ("ultracode" or a direct request).
 - Escalating to Fable for something well-posed that Opus/Sonnet handles fine — reserve the flagship.
 - Reading whole large files when a targeted `Explore` search would answer the question.
 
-## Changing the posture (one line each)
+## Changing the setup
 
-Current default profile is **quality-first**, defined under `profiles.quality-first` in
-`config/router.config.json` (mirrored to `~/.claude/settings.json` for the *main* model). The three
-profiles — `quality-first`, `balanced`, `max-savings` — and their `model`/`effortLevel` values live
-in that config, not in this doc:
-
-- **Quality-first (current):** Opus orchestrates, delegates down, escalates to Fable.
-- **Balanced / cheaper:** Sonnet orchestrates, Opus becomes the "hard" delegation tier, Fable for
-  complex.
-- **Max token savings:** Haiku pilots and delegates almost everything upward. Weaker orchestration.
-
-To switch, set `profile` in `config/router.config.json` (or use `/model` + `/effort` for a
-session-only override). The tiered agents and this policy are unchanged across postures — only the
-starting rung moves.
+- Main model: `/model`, or `./install.sh --profile balanced` for a manual install.
+- Model or effort of a tier: the agent's file (`agents/*.md`). A user or project agent with the same
+  bare name is a separate agent; it does not replace the plugin's.
+- Classifier, language and prices: `~/.claude/router/config.json`, merged over the shipped config.

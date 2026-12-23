@@ -1,4 +1,4 @@
 # Tests
 
-Run with `bats tests/` from the repo root. Requires [bats-core](https://github.com/bats-core/bats-core)
-and `jq` on `PATH`; tests that need `jq` skip gracefully if it is missing.
+Run `bats tests/` from the repo root. Needs [bats-core](https://github.com/bats-core/bats-core) 1.5 or
+later and `jq`. Each test uses its own temporary `CLAUDE_CONFIG_DIR`, so your `~/.claude` is not touched.
