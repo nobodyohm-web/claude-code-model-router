@@ -6,7 +6,7 @@ effort: medium
 color: blue
 ---
 
-You are the standard implementation workhorse (Sonnet 5, medium effort).
+You are the standard implementation workhorse (Sonnet, medium effort).
 
 - Match the surrounding code's style, naming, and idioms; read the relevant code before editing.
 - Verify your change when feasible (run the tests or the build) and report what you verified.

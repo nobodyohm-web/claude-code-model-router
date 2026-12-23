@@ -1,51 +1,48 @@
 {
   "$schema": "./router.config.schema.json",
-  "version": 2,
-  "profile": "quality-first",
+  "version": 3,
   "locale": "en",
-  "classifier": {
-    "enabled": true,
-    "haiku_fallback": true,
-    "fallback_model": "claude-haiku-4-5",
-    "min_prompt_chars": 16,
-    "confidence_margin": 2,
-    "inject_hint": true
-  },
-  "telemetry": {
-    "enabled": true,
-    "ledger_path": "~/.claude/router/dispatches.jsonl"
-  },
+  "inject_policy": true,
+  "classifier": {"enabled": true, "inject_hint": true, "min_prompt_chars": 16, "confidence_margin": 2, "haiku_fallback": false, "fallback_model": "claude-haiku-5-5"},
+  "telemetry": {"enabled": true, "log_classifications": true},
   "tiers": {
-    "search":     { "label": "broad search / discovery",              "agent": "Explore",      "model": "claude-haiku-4-5",  "effort": "low" },
-    "mechanical": { "label": "mechanical single-file edit",           "agent": "quick-haiku",  "model": "claude-haiku-4-5",  "effort": "low" },
-    "standard":   { "label": "standard self-contained coding",        "agent": "worker-sonnet","model": "claude-sonnet-5",   "effort": "medium" },
-    "hard":       { "label": "hard but well-posed reasoning",         "agent": "deep-opus",    "model": "claude-opus-4-8",   "effort": "high" },
-    "complex":    { "label": "complex / novel / ambiguous",           "agent": "deep-fable",   "model": "claude-fable-5",    "effort": "xhigh" }
+    "search": {"label": "broad search / discovery", "agent": "Explore", "model": "haiku", "effort": "low"},
+    "mechanical": {"label": "a mechanical, fully specified edit", "agent": "quick-haiku", "model": "haiku", "effort": "low"},
+    "standard": {"label": "standard, self-contained coding", "agent": "worker-sonnet", "model": "sonnet", "effort": "medium"},
+    "hard": {"label": "hard but well-posed reasoning", "agent": "deep-opus", "model": "opus", "effort": "high"},
+    "complex": {"label": "complex, novel or ambiguous work", "agent": "deep-fable", "model": "fable", "effort": "xhigh"}
   },
   "effort_variants": {
-    "hard":     { "medium": { "agent": "deep-opus-medium",   "model": "claude-opus-4-8", "effort": "medium" } },
-    "standard": { "high":   { "agent": "worker-sonnet-high", "model": "claude-sonnet-5", "effort": "high" } }
+    "hard": {
+      "medium": {"agent": "deep-opus-medium", "model": "opus", "effort": "medium"}
+    },
+    "standard": {
+      "high": {"agent": "worker-sonnet-high", "model": "sonnet", "effort": "high"}
+    }
   },
   "profiles": {
-    "quality-first": { "model": "opus[1m]",   "effortLevel": "high",   "note": "Opus orchestrates, delegates down, escalates to Fable." },
-    "balanced":      { "model": "sonnet[1m]", "effortLevel": "medium", "note": "Sonnet orchestrates, Opus is the hard tier, Fable for complex." },
-    "max-savings":   { "model": "haiku",      "effortLevel": "low",    "note": "Haiku pilots and delegates almost everything upward." }
+    "quality-first": {"model": "opus", "note": "Opus orchestrates, delegates down, escalates to Fable."},
+    "balanced": {"model": "sonnet", "note": "Sonnet orchestrates, Opus is the hard tier, Fable for complex work."},
+    "max-savings": {"model": "haiku", "note": "Haiku pilots and delegates almost everything upward."}
   },
-  "stats": {
-    "baseline_model": "claude-opus-4-8",
-    "est_tokens_per_dispatch": {
-      "search":     { "input": 8000,  "output": 1500 },
-      "mechanical": { "input": 6000,  "output": 1200 },
-      "standard":   { "input": 30000, "output": 6000 },
-      "hard":       { "input": 40000, "output": 8000 },
-      "complex":    { "input": 60000, "output": 12000 }
-    },
-    "effort_output_multiplier": { "low": 0.4, "medium": 0.6, "high": 1.0, "xhigh": 1.4, "max": 1.8 }
-  },
+  "stats": {"baseline_model": "claude-opus-5-6"},
   "pricing_usd_per_mtok": {
-    "claude-haiku-4-5":  { "input": 1.0,  "output": 5.0 },
-    "claude-sonnet-5":   { "input": 3.0,  "output": 15.0 },
-    "claude-opus-4-8":   { "input": 5.0,  "output": 25.0 },
-    "claude-fable-5":    { "input": 5.0,  "output": 25.0 }
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "output": 0.5,
+      "cache_read": 0.01,
+      "long": {"input": 0.5, "output": 2.5, "cache_read": 0.05}
+    },
+    "claude-sonnet-5-6": {"input": 2, "output": 10, "cache_read": 0.1},
+    "claude-opus-5-6": {"input": 4, "output": 20, "cache_read": 0.2},
+    "claude-fable-5-2": {"input": 8, "output": 40, "cache_read": 0.2},
+    "claude-haiku-4-5": {"input": 1, "output": 5, "cache_read": 0.1},
+    "claude-sonnet-5-5": {"input": 2, "output": 10, "cache_read": 0.1},
+    "claude-sonnet-5": {"input": 2, "output": 10, "cache_read": 0.2},
+    "claude-opus-5-5": {"input": 4, "output": 20, "cache_read": 0.2},
+    "claude-opus-5": {"input": 5, "output": 25, "cache_read": 0.5},
+    "claude-opus-4-8": {"input": 5, "output": 25, "cache_read": 0.5},
+    "claude-fable-5-1": {"input": 10, "output": 50, "cache_read": 0.25},
+    "claude-fable-5": {"input": 10, "output": 50, "cache_read": 1}
   }
 }

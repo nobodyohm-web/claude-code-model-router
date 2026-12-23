@@ -2,42 +2,89 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Guided Model Router config",
   "type": "object",
-  "required": ["version", "tiers"],
+  "required": [
+    "version",
+    "tiers"
+  ],
   "properties": {
-    "version": { "type": "integer" },
-    "profile": { "enum": ["quality-first", "balanced", "max-savings"] },
-    "locale": { "type": "string", "description": "stub locale, e.g. en or fr" },
+    "version": {
+      "type": "integer"
+    },
+    "locale": {
+      "type": "string",
+      "description": "policy language: en or fr"
+    },
+    "inject_policy": {
+      "type": "boolean",
+      "description": "plugin installs: add the short routing policy at session start"
+    },
     "classifier": {
       "type": "object",
       "properties": {
-        "enabled": { "type": "boolean" },
-        "haiku_fallback": { "type": "boolean", "description": "classify ambiguous prompts with one tiny Haiku call (needs ANTHROPIC_API_KEY)" },
-        "fallback_model": { "type": "string" },
-        "min_prompt_chars": { "type": "integer", "description": "prompts shorter than this abstain" },
-        "confidence_margin": { "type": "integer", "description": "min lead of top tier over runner-up to decide without fallback" },
-        "inject_hint": { "type": "boolean" }
+        "enabled": {
+          "type": "boolean"
+        },
+        "inject_hint": {
+          "type": "boolean"
+        },
+        "min_prompt_chars": {
+          "type": "integer"
+        },
+        "confidence_margin": {
+          "type": "integer",
+          "description": "minimum lead of the top tier"
+        },
+        "haiku_fallback": {
+          "type": "boolean",
+          "description": "send ambiguous prompts to a small Haiku call; needs ANTHROPIC_API_KEY"
+        },
+        "fallback_model": {
+          "type": "string"
+        }
       }
     },
     "telemetry": {
       "type": "object",
       "properties": {
-        "enabled": { "type": "boolean" },
-        "ledger_path": { "type": "string" },
-        "log_classifications": { "type": "boolean" },
-        "classifications_path": { "type": "string" }
+        "enabled": {
+          "type": "boolean",
+          "description": "false: nothing is written to disk"
+        },
+        "log_classifications": {
+          "type": "boolean"
+        }
       }
     },
     "tiers": {
       "type": "object",
-      "description": "canonical tier keys: search, mechanical, standard, hard, complex",
+      "description": "search, mechanical, standard, hard, complex",
       "additionalProperties": {
         "type": "object",
-        "required": ["agent", "model"],
+        "required": [
+          "agent",
+          "model",
+          "effort"
+        ],
         "properties": {
-          "label": { "type": "string" },
-          "agent": { "type": "string" },
-          "model": { "type": "string" },
-          "effort": { "enum": ["low", "medium", "high", "xhigh", "max"] }
+          "label": {
+            "type": "string"
+          },
+          "agent": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "description": "shown in hints; the model that runs is set in agents/<agent>.md"
+          },
+          "effort": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ]
+          }
         }
       }
     },
@@ -47,50 +94,91 @@
         "type": "object",
         "additionalProperties": {
           "type": "object",
+          "required": [
+            "agent",
+            "model",
+            "effort"
+          ],
           "properties": {
-            "agent":  { "type": "string" },
-            "model":  { "type": "string" },
-            "effort": { "type": "string" }
+            "label": {
+              "type": "string"
+            },
+            "agent": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string",
+              "description": "shown in hints; the model that runs is set in agents/<agent>.md"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
           }
         }
       }
     },
     "profiles": {
       "type": "object",
+      "description": "used by install.sh --profile",
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "model": { "type": "string" },
-          "effortLevel": { "enum": ["low", "medium", "high", "xhigh", "max"] },
-          "note": { "type": "string" }
+          "model": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
         }
       }
     },
     "stats": {
       "type": "object",
       "properties": {
-        "baseline_model": { "type": "string", "description": "the 'what if everything ran here' baseline for savings estimates" },
-        "est_tokens_per_dispatch": {
-          "type": "object",
-          "description": "rough average tokens per delegated task, per tier — used to estimate tokens/dollars kept off the baseline model (subagent tokens are not in the main transcript, so this is the honest proxy)",
-          "additionalProperties": {
-            "type": "object",
-            "properties": {
-              "input": { "type": "number" },
-              "output": { "type": "number" }
-            }
-          }
-        },
-        "effort_output_multiplier": { "type": "object", "additionalProperties": { "type": "number" } }
+        "baseline_model": {
+          "type": "string"
+        }
       }
     },
     "pricing_usd_per_mtok": {
       "type": "object",
       "additionalProperties": {
         "type": "object",
+        "required": [
+          "input",
+          "output"
+        ],
         "properties": {
-          "input": { "type": "number" },
-          "output": { "type": "number" }
+          "input": {
+            "type": "number"
+          },
+          "output": {
+            "type": "number"
+          },
+          "cache_read": {
+            "type": "number"
+          },
+          "long": {
+            "type": "object",
+            "description": "prices of requests above 100k prompt tokens",
+            "properties": {
+              "input": {
+                "type": "number"
+              },
+              "output": {
+                "type": "number"
+              },
+              "cache_read": {
+                "type": "number"
+              }
+            }
+          }
         }
       }
     }

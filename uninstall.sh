@@ -1,76 +1,42 @@
 #!/usr/bin/env bash
-# Remove a manual (./install.sh) install of the Guided Model Router from ~/.claude.
-# Leaves your own settings/hooks/CLAUDE.md content intact — only router-managed pieces go.
+# Remove a manual (./install.sh) install of the Guided Model Router.
 #
 #   ./uninstall.sh [--dry-run]
 #
+# Your settings, your other hooks, your CLAUDE.md and the router's data (~/.claude/router) stay.
 set -euo pipefail
 
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+RB="$CLAUDE_DIR/model-router"; SETTINGS="$CLAUDE_DIR/settings.json"; MD="$CLAUDE_DIR/CLAUDE.md"
 DRY=0
-[ "${1:-}" = "--dry-run" ] && DRY=1
-[ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ] && { grep -E '^#( |$)' "$0" | sed 's/^# \{0,1\}//'; exit 0; } || true
+case "${1:-}" in
+  "") ;;
+  --dry-run) DRY=1 ;;
+  -h|--help) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  *) echo "unknown option: $1" >&2; exit 2 ;;
+esac
 
-RB="$CLAUDE_DIR/model-router"
-SETTINGS="$CLAUDE_DIR/settings.json"
-CLAUDE_MD="$CLAUDE_DIR/CLAUDE.md"
-BEGIN="<!-- model-router:begin"     # match by prefix (the full line has a trailing note)
-END="<!-- model-router:end -->"
-
-say() { printf '  %s\n' "$*"; }
-run() { if [ "$DRY" = 1 ]; then printf '  [dry-run] %s\n' "$*"; else eval "$*"; fi; }
-
-echo "Uninstalling Guided Model Router from $CLAUDE_DIR"
-[ "$DRY" = 1 ] && echo "  (dry run — no changes)"
-
-# 1. scripts + config + ledger dir
-run "rm -rf '$RB'"
-say "removed $RB (bin, config)"
-
-# 2. agents (only the five we ship) + our skills
-for a in Explore quick-haiku worker-sonnet deep-opus deep-fable; do
-  run "rm -f '$CLAUDE_DIR/agents/$a.md'"
-done
-run "rm -rf '$CLAUDE_DIR/skills/model-router' '$CLAUDE_DIR/skills/router-stats'"
-say "removed 5 tier agents + model-router/router-stats skills"
-
-# 3. strip the sentinel-wrapped stub from CLAUDE.md (leaves everything else)
-if [ -f "$CLAUDE_MD" ] && grep -qF "$BEGIN" "$CLAUDE_MD" 2>/dev/null; then
-  if [ "$DRY" = 1 ]; then
-    say "[dry-run] would remove the model-router stub block from CLAUDE.md"
-  else
-    cp "$CLAUDE_MD" "$CLAUDE_MD.bak"
-    awk -v b="$BEGIN" -v e="$END" '
-      index($0,b){skip=1}
-      skip==0{print}
-      index($0,e){skip=0}
-    ' "$CLAUDE_MD.bak" | awk 'NF||p{print} {p=NF}' > "$CLAUDE_MD"
-    say "removed stub block from CLAUDE.md (backup: $CLAUDE_MD.bak)"
-  fi
-else
-  say "no router stub found in CLAUDE.md"
+echo "Removing the Guided Model Router from $CLAUDE_DIR"
+if [ "$DRY" = 1 ]; then
+  echo "  [dry run] $RB, 7 agents, 2 skills, the CLAUDE.md block and the hooks would be removed"; exit 0
 fi
 
-# 4. remove our hooks from settings.json (matched by our script paths), keep everything else
-if [ -f "$SETTINGS" ] && command -v jq >/dev/null 2>&1; then
-  if [ "$DRY" = 1 ]; then
-    say "[dry-run] would strip router hooks (classify.sh/log-dispatch.sh) from settings.json"
-  else
-    cp "$SETTINGS" "$SETTINGS.bak"
-    tmp="$(mktemp)"
-    jq --arg rb "$RB" '
-      def strip: map(select(((.hooks // []) | any(.[]; (.command // "") | startswith($rb))) | not));
-      if .hooks then
-        .hooks.UserPromptSubmit = ((.hooks.UserPromptSubmit // []) | strip)
-        | .hooks.PreToolUse    = ((.hooks.PreToolUse // []) | strip)
-        | (if (.hooks.UserPromptSubmit|length)==0 then del(.hooks.UserPromptSubmit) else . end)
-        | (if (.hooks.PreToolUse|length)==0 then del(.hooks.PreToolUse) else . end)
-        | (if (.hooks|length)==0 then del(.hooks) else . end)
-      else . end
-    ' "$SETTINGS.bak" > "$tmp" && mv "$tmp" "$SETTINGS"
-    say "stripped router hooks from settings.json (backup: $SETTINGS.bak)"
-    say "note: model/effortLevel/env keys were left as-is — edit settings.json if you want them gone."
-  fi
+if [ -s "$SETTINGS" ]; then
+  command -v jq >/dev/null 2>&1 || { echo "ERROR: jq is required to remove the hooks. Nothing was changed." >&2; exit 1; }
+  tmp="$(mktemp)"
+  jq 'if .hooks then .hooks |= (with_entries(.value |= map(select((.hooks // [])
+        | any(.[]; (.command // "") | test("model-router/bin/(classify|log-dispatch|log-run)\\.sh")) | not))) | with_entries(select(.value != [])))
+        | (if .hooks == {} then del(.hooks) else . end) else . end' "$SETTINGS" > "$tmp"
+  cp "$SETTINGS" "$SETTINGS.bak"; cat "$tmp" > "$SETTINGS"; rm -f "$tmp"
+  echo "  hooks removed from settings.json (copy: settings.json.bak)"
 fi
-
-echo "Done. Restart Claude Code."
+rm -rf "$RB" "$CLAUDE_DIR/skills/model-router" "$CLAUDE_DIR/skills/router-stats"
+for a in Explore quick-haiku worker-sonnet worker-sonnet-high deep-opus deep-opus-medium deep-fable; do rm -f "$CLAUDE_DIR/agents/$a.md"; done
+echo "  scripts, agents and skills removed"
+if [ -f "$MD" ] && grep -qF "<!-- model-router:begin" "$MD"; then
+  cp "$MD" "$MD.bak"
+  awk 'index($0, "<!-- model-router:begin") { skip = 1 } !skip { print } index($0, "<!-- model-router:end") { skip = 0 }' "$MD.bak" \
+    | awk '{ line[NR] = $0 } NF { last = NR } END { for (i = 1; i <= last; i++) print line[i] }' > "$MD"
+  echo "  policy removed from CLAUDE.md (copy: CLAUDE.md.bak)"
+fi
+echo "Done. Restart Claude Code. Usage data is still in $CLAUDE_DIR/router: delete it if you want."
