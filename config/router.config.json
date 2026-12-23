@@ -3,7 +3,7 @@
   "version": 3,
   "locale": "en",
   "inject_policy": true,
-  "classifier": {"enabled": true, "inject_hint": true, "min_prompt_chars": 16, "confidence_margin": 2, "haiku_fallback": false, "fallback_model": "claude-haiku-5-5"},
+  "classifier": {"enabled": true, "inject_hint": true, "min_prompt_chars": 16, "min_confidence": 0.6, "confidence_margin": 2, "haiku_fallback": false, "fallback_model": "claude-haiku-5-5"},
   "telemetry": {"enabled": true, "log_classifications": true},
   "tiers": {
     "search": {"label": "broad search / discovery", "agent": "Explore", "model": "haiku", "effort": "low"},

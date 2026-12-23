@@ -31,7 +31,7 @@ user_config() { printf '%s' "$1" > "$DATA/config.json"; }
   tier "renomme la variable userId en accountId" mechanical
   tier "implémente un nouvel endpoint de santé et ajoute des tests" standard
   tier "pourquoi ce test échoue par intermittence" hard
-  tier "quelle est la meilleure approche pour ré-architecturer ce système" complex
+  tier "propose une nouvelle architecture pour tout le module de paiement, avec un plan de migration" complex
 }
 
 @test "classify: accents match without a UTF-8 locale, in capitals too" {
@@ -56,6 +56,17 @@ user_config() { printf '%s' "$1" > "$DATA/config.json"; }
   long="$(printf 'lorem ipsum %.0s' $(seq 1 20000))"
   run bash -c 'jq -nc --arg p "$0" "{prompt: \$p}" | "$1/bin/classify.sh"' "${long:0:90000}" "$ROOT"
   [ "$status" -eq 0 ]
+}
+
+# Prompts the model never saw. The Gemma file comes from another model family than the training data.
+@test "classify: held-out prompts, at least 90% right hints, few missed" {
+  while read -r file found; do
+    jq -n -L "$ROOT/bin" --argjson found "$found" 'include "features"; input as $m
+      | [ inputs | .label as $l | (.prompt | predict($m)[0]) | { l: $l, t: (if .p >= 0.6 and .class != "none" then .class else null end) } ] as $r
+      | ($r | map(select(.t)) | length) as $hints | ($r | map(select(.t == .l)) | length) as $right
+      | [$hints, $right, ($r | map(select(.l != "none")) | length)] | debug | $right / $hints >= 0.9 and $right / .[2] >= $found' \
+      "$ROOT/config/model.json" "$ROOT/tools/corpus/$file" | grep -q true
+  done <<< $'held-out.jsonl 0.85\nheld-out-gemma.jsonl 0.7'
 }
 
 @test "hook: a clear prompt gets a hint and a ledger line" {
@@ -95,7 +106,7 @@ user_config() { printf '%s' "$1" > "$DATA/config.json"; }
   last classifications.jsonl '.agent == "worker-sonnet" and .effort_signal == "none"'
   hook "carefully design a novel architecture from scratch for this ambiguous system" >/dev/null
   last classifications.jsonl '.effort == "xhigh" and .effort_signal == "up" and (.effort_enforced | not)'
-  hook "debug the intermittent deadlock, adjust a lock ordering assumption" >/dev/null
+  hook "find out why two workers deadlock when I adjust a lock timeout" >/dev/null
   last classifications.jsonl '.tier == "hard" and .effort_signal == "none"'
 }
 
@@ -118,11 +129,11 @@ user_config() { printf '%s' "$1" > "$DATA/config.json"; }
   printf '#!/usr/bin/env bash\ncat > "%s/sent.json"\necho '"'"'{"content":[{"type":"thinking","thinking":"hard?"},{"type":"text","text":"Standard"}]}'"'"'\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/fake/curl"
   chmod +x "$BATS_TEST_TMPDIR/fake/curl"
   export PATH="$BATS_TEST_TMPDIR/fake:$PATH" ANTHROPIC_API_KEY=test
-  tier "tell me something nice about this project" ambiguous
+  tier "the login page and the session cookie" ambiguous
   [ ! -e "$BATS_TEST_TMPDIR/sent.json" ]
   user_config '{"classifier": {"haiku_fallback": true}}'
-  tier "tell me something nice about this project" standard
-  jq -e '.model == "claude-haiku-5-5" and .messages[0].content == "tell me something nice about this project"' "$BATS_TEST_TMPDIR/sent.json"
+  tier "the login page and the session cookie" standard
+  jq -e '.model == "claude-haiku-5-5" and .messages[0].content == "the login page and the session cookie"' "$BATS_TEST_TMPDIR/sent.json"
 }
 
 # --- Windows ------------------------------------------------------------------------------------

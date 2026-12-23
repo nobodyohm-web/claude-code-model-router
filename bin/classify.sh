@@ -29,8 +29,8 @@ if [ "$MODE" = "cli" ]; then HOOK="$(printf '%s' "$PROMPT" | jqr -Rs '{prompt: .
 PREFIX=""; [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && PREFIX="model-router:"
 
 decide() {
-  { router_configs; cat "$ROUTER_ROOT/config/rules.json"; printf '%s' "$HOOK"; } \
-    | jqr -nr --arg forced "$1" --arg prefix "$PREFIX" -f "$ROUTER_ROOT/bin/classify.jq" 2>/dev/null
+  { router_configs; cat "$ROUTER_ROOT/config/rules.json" "$ROUTER_ROOT/config/model.json"; printf '%s' "$HOOK"; } \
+    | jqr -nr -L "$ROUTER_ROOT/bin" --arg forced "$1" --arg prefix "$PREFIX" -f "$ROUTER_ROOT/bin/classify.jq" 2>/dev/null
 }
 
 # Optional, off by default: one small Haiku call decides an ambiguous prompt. This sends the

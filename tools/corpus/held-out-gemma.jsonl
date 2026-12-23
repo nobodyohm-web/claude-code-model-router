@@ -1,0 +1,94 @@
+{"label": "search", "prompt": "where is the auth middleware defined?"}
+{"label": "mechanical", "prompt": "rename UserProfile to AccountSettings in all files"}
+{"label": "standard", "prompt": "add a new endpoint to the Express app that returns the current server time in ISO format"}
+{"label": "hard", "prompt": "why am i getting a deadlock when two threads try to access the cache simultaneously?"}
+{"label": "complex", "prompt": "we need to migrate the entire data layer from SQLite to PostgreSQL. can you propose a migration strategy that minimizes downtime?"}
+{"label": "none", "prompt": "thanks for the help!"}
+{"label": "search", "prompt": "find all instances of hardcoded API keys"}
+{"label": "mechanical", "prompt": "run npm audit and fix any auto-fixable vulnerabilities"}
+{"label": "standard", "prompt": "write a unit test for the calculateTax function using Jest"}
+{"label": "hard", "prompt": "the memory usage in the worker process keeps climbing. check for leaks in the stream handler"}
+{"label": "complex", "prompt": "how should we restructure the microservices to handle 10x the current traffic? consider latency and cost."}
+{"label": "none", "prompt": "you're doing great"}
+{"label": "search", "prompt": "grep for 'TODO' in the /src folder"}
+{"label": "mechanical", "prompt": "format this file with prettier"}
+{"label": "standard", "prompt": "add a logout button to the Navbar component and ensure it clears the local storage"}
+{"label": "hard", "prompt": "there is a race condition in the payment processing flow when a user double clicks submit. fix it."}
+{"label": "complex", "prompt": "i want to implement a plugin system for our game engine. how should we handle the lifecycle of external modules?"}
+{"label": "none", "prompt": "can you explain how you work?"}
+{"label": "search", "prompt": "where is the database schema for the orders table?"}
+{"label": "mechanical", "prompt": "change the font size in styles.css to 14px"}
+{"label": "standard", "prompt": "implement a retry logic for the external API calls using an exponential backoff strategy"}
+{"label": "hard", "prompt": "the encryption logic seems to be producing incorrect hashes for certain UTF-8 characters. investigate."}
+{"label": "complex", "prompt": "design a system to sync local offline data with the cloud once connectivity is restored."}
+{"label": "none", "prompt": "yup"}
+{"label": "search", "prompt": "look for any usage of the deprecated 'oldAuth' function"}
+{"label": "mechanical", "prompt": "update the version in package.json to 2.1.0"}
+{"label": "standard", "prompt": "refactor the nested if-else blocks in the validation logic into a strategy pattern"}
+{"label": "hard", "prompt": "why does the UI freeze for 2 seconds whenever the large dataset is loaded into the state?"}
+{"label": "complex", "prompt": "we need to implement a multi-tenant architecture. what are the biggest risks for data isolation?"}
+{"label": "none", "prompt": "i'm not sure what you mean by that"}
+{"label": "search", "prompt": "find the logic that calculates shipping costs"}
+{"label": "mechanical", "prompt": "add a newline at the end of every file in /lib"}
+{"label": "standard", "prompt": "create a new React hook called useWindowSize for responsive design"}
+{"label": "hard", "prompt": "the SQL query is taking 30 seconds on the production DB. optimize it."}
+{"label": "complex", "prompt": "i have a vague idea for a new feature involving AI summarization. help me scope the requirements and technical hurdles."}
+{"label": "none", "prompt": "do u know python?"}
+{"label": "search", "prompt": "show me the ingress rules in the k8s config"}
+{"label": "mechanical", "prompt": "remove all unused imports in authController.ts"}
+{"label": "standard", "prompt": "add a field for 'middle_name' to the User model and update the migration script"}
+{"label": "hard", "prompt": "the race condition in the semaphore implementation is causing intermittent crashes in the embedded driver."}
+{"label": "complex", "prompt": "how can we integrate a third-party payment gateway like Stripe without rewriting our existing order flow?"}
+{"label": "none", "prompt": "hold on a sec"}
+{"label": "search", "prompt": "scan the codebase for any usage of 'dangerouslySetInnerHTML'"}
+{"label": "mechanical", "prompt": "capitalize the variable 'user_id' to 'userId' everywhere"}
+{"label": "standard", "prompt": "add an error boundary around the Dashboard component to catch runtime crashes"}
+{"label": "hard", "prompt": "the timing attack vulnerability in the password comparison function needs to be mitigated."}
+{"label": "complex", "prompt": "we are thinking about moving to a serverless architecture. can you analyze the pros and cons for our current workloads?"}
+{"label": "none", "prompt": "hello!"}
+{"label": "search", "prompt": "t'as vu où est définie la route pour l'auth ?"}
+{"label": "mechanical", "prompt": "rename user_id to uuid in all files"}
+{"label": "standard", "prompt": "ajoute un champ 'date_creation' dans le modèle SQL et mets à jour l'API"}
+{"label": "hard", "prompt": "le service de paiement freeze parfois quand il y a trop de requêtes simultanées, regarde le lock"}
+{"label": "complex", "prompt": "on doit migrer toute l'infra de Docker vers Kubernetes, propose moi un plan d'action"}
+{"label": "none", "prompt": "merci beaucoup, t'es un chef !"}
+{"label": "search", "prompt": "cherche la fonction qui gère le calcul de la TVA"}
+{"label": "standard", "prompt": "crée un nouveau composant React pour le bouton de suppression avec un style Tailwind"}
+{"label": "hard", "prompt": "y'a une fuite mémoire dans le worker python, analyse l'usage du heap"}
+{"label": "complex", "prompt": "comment tu gérerais l'implémentation d'un système de notifications temps réel pour 1M d'utilisateurs ?"}
+{"label": "none", "prompt": "tu peux m'expliquer comment tu fonctionnes ?"}
+{"label": "search", "prompt": "trouve les imports de lodash dans le projet"}
+{"label": "mechanical", "prompt": "change la couleur du header en bleu dans le css"}
+{"label": "standard", "prompt": "écris les tests unitaires pour le controller de commande"}
+{"label": "hard", "prompt": "le thread principal de l'app mobile est bloqué par une opération I/O, trouve l'origine"}
+{"label": "complex", "prompt": "on veut refondre tout le moteur de rendu du jeu, fais un audit de l'existant"}
+{"label": "search", "prompt": "où sont stockés les secrets de l'env ?"}
+{"label": "mechanical", "prompt": "supprime les commentaires inutiles dans le fichier README.md"}
+{"label": "standard", "prompt": "ajoute la validation de l'email dans le formulaire d'inscription"}
+{"label": "hard", "prompt": "le hash de la password change tout seul, y'a un bug de sérialisation quelque part"}
+{"label": "complex", "prompt": "propose une architecture pour intégrer l'IA dans notre pipeline de data processing"}
+{"label": "none", "prompt": "ça va ?"}
+{"label": "search", "prompt": "checke la config nginx pour le proxy"}
+{"label": "mechanical", "prompt": "update dependencies in package.json"}
+{"label": "standard", "prompt": "implémente le endpoint GET /users/{id}"}
+{"label": "hard", "prompt": "le cache Redis n'expire jamais, check la config de TTL"}
+{"label": "complex", "prompt": "on doit changer de base de données pour passer sur Cassandra, évalue l'impact sur le code actuel"}
+{"label": "none", "prompt": "je vais faire une pause, reviens plus tard"}
+{"label": "search", "prompt": "y'a pas une classe qui gère les erreurs de db ?"}
+{"label": "mechanical", "prompt": "supprime le fichier temp.log"}
+{"label": "standard", "prompt": "ajoute un middleware pour vérifier le token JWT"}
+{"label": "hard", "prompt": "le débit réseau chute drastiquement lors de la synchro, regarde les buffers"}
+{"label": "complex", "prompt": "comment on pourrait structurer un microservice pour la gestion des stocks sans trop de latence ?"}
+{"label": "none", "prompt": "est-ce que tu comprends le français ?"}
+{"label": "search", "prompt": "t'as trouvé la logique de calcul des points d'xp ?"}
+{"label": "mechanical", "prompt": "majuscule sur le nom de la variable 'api_url'"}
+{"label": "standard", "prompt": "ajoute un bouton 'export CSV' dans le dashboard"}
+{"label": "hard", "prompt": "y'a une race condition dans le script de déploiement, le container démarre avant la DB"}
+{"label": "complex", "prompt": "on veut supporter le mode offline sur l'app, définit la stratégie de sync"}
+{"label": "none", "prompt": "ah mince, j'ai oublié"}
+{"label": "search", "prompt": "scanne le code pour les appels à l'API Stripe"}
+{"label": "mechanical", "prompt": "nettoie les imports en trop dans l'index.js"}
+{"label": "standard", "prompt": "ajoute la gestion de l'erreur 404 sur toutes les routes API"}
+{"label": "hard", "prompt": "le CPU monte à 100% sur le parser XML, optimise la boucle de lecture"}
+{"label": "complex", "prompt": "on doit réécrire le système de permissions, c'est trop rigide, donne moi des idées"}
+{"label": "none", "prompt": "c'est super, continue comme ça"}

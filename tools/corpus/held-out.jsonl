@@ -1,0 +1,120 @@
+{"label": "search", "prompt": "where do we validate the stripe webhook signature?"}
+{"label": "mechanical", "prompt": "rename getUserData to fetchUserProfile everywhere in src/"}
+{"label": "hard", "prompt": "Our order service deadlocks about once a day under load. Two goroutines seem to grab the inventory lock and the ledger lock in opposite order but I can't see where. Thread dump is in logs/dump.txt, find the root cause and fix it"}
+{"label": "none", "prompt": "yes, keep it"}
+{"label": "standard", "prompt": "add a dark mode toggle to the settings page, persist it in localStorage"}
+{"label": "complex", "prompt": "we want to go from single tenant to multi tenant without downtime. ~400 customers, one postgres. figure out how we should do it and write up a migration plan with phases"}
+{"label": "search", "prompt": "which screens still use the old NavigationStack wrapper? just list them"}
+{"label": "mechanical", "prompt": "bump version to 2.4.1 in package.json"}
+{"label": "none", "prompt": "thx that worked"}
+{"label": "hard", "prompt": "ISR on the STM32 sometimes drops a byte when DMA half-transfer fires at the same time as uart idle. happens maybe 1 in 10k frames. why"}
+{"label": "standard", "prompt": "Write unit tests for the CSV importer, including empty files, missing headers and quoted commas."}
+{"label": "complex", "prompt": "Design a modding system for our game. Players should be able to script enemies and items, but I have no idea yet what we expose, how we sandbox it, or how mods survive updates."}
+{"label": "search", "prompt": "whats the default timeout on the http client and where is it set"}
+{"label": "mechanical", "prompt": "run prettier on the components folder"}
+{"label": "hard", "prompt": "p99 on /search went from 80ms to 1.9s after the postgres 16 upgrade, same query, same indexes. explain analyze output attached in perf.md. work out what the planner is doing differently"}
+{"label": "none", "prompt": "which model are you running right now?"}
+{"label": "standard", "prompt": "add pagination to GET /invoices, cursor based, 50 per page, same style as /customers"}
+{"label": "complex", "prompt": "I'm thinking of replacing our whole nightly batch pipeline with something streaming. Look at what we have, tell me if it's even worth it, and propose what the target would look like and how we'd get there"}
+{"label": "search", "prompt": "find every place that writes to the sessions table"}
+{"label": "mechanical", "prompt": "chnage the button text on the login page from 'Sign in' to 'Log in'"}
+{"label": "hard", "prompt": "Android app leaks an Activity every time you rotate during video playback. LeakCanary points at the ExoPlayer listener but we do unregister it in onStop. Track it down please"}
+{"label": "none", "prompt": "hmm ok"}
+{"label": "standard", "prompt": "make a github action that builds the docker image and pushes to ghcr on tags"}
+{"label": "complex", "prompt": "build me an internal tool so support can fix customer problems without bugging engineers. not sure what it should include, maybe start by looking at the last few months of tickets in /exports"}
+{"label": "search", "prompt": "how does the enemy spawner decide wave size? don't touch anything, I just want to understand it"}
+{"label": "mechanical", "prompt": "delete the unused import on line 12 of utils/date.ts"}
+{"label": "hard", "prompt": "can someone bypass our password reset flow? token is a hash of email + timestamp, check auth/reset.py for ways to forge it and patch whatever you find"}
+{"label": "none", "prompt": "no, the second one"}
+{"label": "standard", "prompt": "Split the 900 line UserController into smaller controllers for profile, billing and notifications. Routes must stay the same."}
+{"label": "complex", "prompt": "Come up with an offline-first sync approach for our field inspection app. Several inspectors can edit the same report with no signal for days, and photos are huge. I want options, tradeoffs, and then a prototype of the one you'd pick."}
+{"label": "search", "prompt": "is there already a debounce helper somewhere in this repo"}
+{"label": "mechanical", "prompt": "convert tabs to 2 spaces in deploy.yaml"}
+{"label": "hard", "prompt": "multiplayer clients desync after roughly 20 min, only between mac and windows. simulation is supposed to be deterministic lockstep. suspect floats but hashes match for the first 70k ticks"}
+{"label": "none", "prompt": "can you see images if I paste them here?"}
+{"label": "standard", "prompt": "need a cli flag --dry-run for the cleanup script, should print what it would delete and exit 0"}
+{"label": "complex", "prompt": "our monolith is 11 years old and every team hates it. Map out the domains, suggest where to cut, what to leave alone, and in which order, given 3 teams and about a year"}
+{"label": "search", "prompt": "Which env vars does the worker read at startup? I need the full list for the new helm chart."}
+{"label": "mechanical", "prompt": "add node_modules and .env to gitignore"}
+{"label": "hard", "prompt": "Spark job OOMs on a single executor at the join stage, the other 199 finish in 30s. Salting the customer key didn't help. figure out what's skewed and get it to run within the current cluster size"}
+{"label": "none", "prompt": "fix it"}
+{"label": "standard", "prompt": "add a pull to refresh on the orders list in the flutter app and show a snackbar if the request fails"}
+{"label": "complex", "prompt": "I want an in-house feature flag platform instead of paying LaunchDarkly. Think through targeting, SDKs for 4 languages, audit, failure modes, then plan the build"}
+{"label": "search", "prompt": "grep for TODOs mentioning the legacy api and tell me who calls those functions"}
+{"label": "mechanical", "prompt": "run npm test and paste me the output"}
+{"label": "hard", "prompt": "we're double charging a handful of customers. retries use an idempotency key, but two pods can apparently process the same kafka message during a rebalance. Find the hole and close it without losing messages"}
+{"label": "none", "prompt": "good morning! ready for another long day?"}
+{"label": "standard", "prompt": "Write a dbt model that gives monthly active users per plan from the events table, plus not_null and unique tests"}
+{"label": "complex", "prompt": "make the onboarding better. people drop off and we dont really know why. dig through the flow and the analytics events, form a view, and propose a redesign we can ship in stages"}
+{"label": "search", "prompt": "where's the i2c address for the temp sensor defined"}
+{"label": "mechanical", "prompt": "Set MAX_RETRIES to 5 in config/queue.rb"}
+{"label": "hard", "prompt": "Safari only: the checkout page freezes for ~4 seconds after typing in the address field. Chrome is fine. Profile shows endless layout recalcs, but I can't tell which component triggers them"}
+{"label": "none", "prompt": "wait, stop, let me think about that for a sec"}
+{"label": "standard", "prompt": "replace moment with date-fns in the reporting module and update the specs that break"}
+{"label": "complex", "prompt": "Could we generate levels procedurally that still feel hand made? Explore some approaches for our roguelike, decide how we'd measure 'feels good', and sketch an architecture the designers can actually steer."}
+{"label": "search", "prompt": "what terraform module creates the prod vpc, and what else depends on it?"}
+{"label": "mechanical", "prompt": "sort the keys in en.json alphabetically"}
+{"label": "hard", "prompt": "firmware bricks about 1% of devices during OTA if power is lost at the wrong moment, even though we have A/B slots. go through the bootloader swap logic and find the window where both slots are invalid"}
+{"label": "none", "prompt": "why did you do it that way?"}
+{"label": "standard", "prompt": "hook up email notifications when an export finishes, use the existing mailer, template can be plain for now"}
+{"label": "complex", "prompt": "We need one permissions model across web, mobile and the public API. Today each has its own half-broken roles. Propose something that covers orgs, teams, guests and future enterprise asks, and say how existing customers would be moved over"}
+{"label": "search", "prompt": "où est-ce qu'on valide le token jwt dans l'api ?"}
+{"label": "mechanical", "prompt": "renomme getUserInfos en fetchUserProfile partout dans src/"}
+{"label": "standard", "prompt": "ajoute une pagination sur la liste des commandes côté admin, 25 par page, avec les boutons précédent/suivant et le numéro de page dans l'url"}
+{"label": "hard", "prompt": "on a un deadlock postgres environ une fois par jour entre le worker de facturation et le cron de relance, je te colle les logs, trouve l'ordre des verrous qui coince et corrige"}
+{"label": "complex", "prompt": "on veut passer notre monolithe django en multi-tenant, 300 clients, certains exigent une isolation totale des données. propose une cible et un plan de migration sur 6 mois sans coupure"}
+{"label": "none", "prompt": "ok nickel, merci bcp"}
+{"label": "search", "prompt": "c koi le fichier qui gère les notifs push sur android, je le retrouve plus"}
+{"label": "mechanical", "prompt": "lance npm run lint et montre moi la sortie"}
+{"label": "standard", "prompt": "écris les tests unitaires de PriceCalculator, faut couvrir les remises, la tva à 5.5 et 20, et le panier vide"}
+{"label": "hard", "prompt": "le firmware freeze au bout de 3-4h sur le stm32, watchdog qui reset, je soupçonne une corruption de pile dans la tâche uart mais j'arrive pas à le prouver"}
+{"label": "complex", "prompt": "j'aimerais un système d'économie dynamique pour mon jeu de gestion, avec des prix qui réagissent aux joueurs sans que ça parte en vrille. j'ai aucune idée de par où commencer, on part sur quoi ?"}
+{"label": "none", "prompt": "oui vas-y garde la deuxième version"}
+{"label": "search", "prompt": "liste moi tous les endroits où on appelle l'api stripe directement sans passer par PaymentService"}
+{"label": "mechanical", "prompt": "passe la version à 2.4.1 dans le package.json"}
+{"label": "standard", "prompt": "fais un écran de réglages en SwiftUI avec le choix de la langue, le mode sombre et un bouton déconnexion, dans le même style que ProfileView"}
+{"label": "hard", "prompt": "le dag airflow de conso journalière est passé de 12 min à 2h depuis mardi, même volume de données, rien de changé dans le sql. trouve pourquoi"}
+{"label": "complex", "prompt": "réfléchis à comment on pourrait rendre l'appli mobile utilisable complètement hors ligne, avec synchro et gestion des conflits quand deux techniciens modifient la même intervention. je veux les options, les compromis et un découpage en lots"}
+{"label": "none", "prompt": "t'es quel modèle au fait ?"}
+{"label": "search", "prompt": "Comment est calculé le score de fraude ? Explique-moi le chemin depuis le controller jusqu'à la requête, touche à rien."}
+{"label": "mechanical", "prompt": "vire les console.log de checkout.tsx stp"}
+{"label": "standard", "prompt": "rajoute un export csv sur la page des factures, séparateur point-virgule sinon excel fait n'imp, et respecte les filtres actifs"}
+{"label": "hard", "prompt": "Des utilisateurs voient parfois le panier de quelqu'un d'autre après connexion. Ça arrive que en prod derrière le cdn, jamais en local. C'est critique, trouve d'où vient la fuite."}
+{"label": "complex", "prompt": "faut qu'on remplace notre vieux moteur de règles métier écrit en pl/sql, 15 ans d'historique, personne sait tout ce qu'il fait. comment tu t'y prendrais, et vers quoi on va ?"}
+{"label": "none", "prompt": "mdr bien vu"}
+{"label": "search", "prompt": "y a t'il deja un composant de datepicker dans le projet ?"}
+{"label": "mechanical", "prompt": "change la couleur du bouton valider en #1A73E8"}
+{"label": "standard", "prompt": "crée un module terraform pour un bucket s3 avec versioning, chiffrement et une règle qui supprime les objets au bout de 90 jours, puis utilise le en staging"}
+{"label": "hard", "prompt": "le jeu tombe à 20 fps dès qu'il y a plus de 50 ennemis à l'écran, le profiler unity montre des pics de GC toutes les 2 secondes, regarde EnemyManager et le pathfinding"}
+{"label": "complex", "prompt": "On démarre une plateforme de collecte pour 40 000 capteurs lorawan, budget serré, équipe de 3. Conçois l'ensemble : ingestion, stockage, alertes, mise à jour à distance. Dis-moi aussi ce que tu repousserais à plus tard."}
+{"label": "none", "prompt": "non laisse tomber, on verra ça demain"}
+{"label": "search", "prompt": "quelle version de spring on utilise et c'est déclaré où"}
+{"label": "mechanical", "prompt": "trie les imports de utils/dates.py et passe un coup de black dessus"}
+{"label": "standard", "prompt": "le formulaire d'inscription accepte des mots de passe de 3 caractères, mets un minimum de 12 et affiche l'erreur sous le champ, avec un test"}
+{"label": "hard", "prompt": "test_sync_orders passe en local mais plante 1 fois sur 5 dans la ci, jamais au même endroit. j'ai déjà mis des sleep partout ça change rien, trouve la vraie cause stp"}
+{"label": "complex", "prompt": "je veux que nos analystes posent des questions en français et obtiennent des graphiques fiables sur l'entrepôt de données. imagine le produit de bout en bout, y compris comment on mesure que les réponses sont justes"}
+{"label": "none", "prompt": "ça marche pas"}
+{"label": "search", "prompt": "qui utilise encore la table legacy_clients ? j'aimerais savoir si je peux la supprimer un jour"}
+{"label": "mechanical", "prompt": "ajoute .env.local et dist/ au gitignore"}
+{"label": "standard", "prompt": "extrait la logique d'envoi de mail de OrderController dans un service à part, injecte le proprement et adapte les tests existants"}
+{"label": "hard", "prompt": "fuite mémoire dans le service node de websockets, +200 Mo par heure, le heap snapshot montre plein de closures retenues par un EventEmitter. trouve qui les garde en vie et répare sans casser la reconnexion"}
+{"label": "complex", "prompt": "notre ci prend 55 min et tout le monde râle, monorepo de 80 paquets, 4 équipes. repense tout si besoin : outillage, découpage, cache, règles de merge. j'attends une vraie proposition argumentée"}
+{"label": "none", "prompt": "tu peux te souvenir de nos conversations d'une session à l'autre ou pas ?"}
+{"label": "search", "prompt": "trouve la constante du timeout i2c dans le firmware"}
+{"label": "mechanical", "prompt": "corrige la faute dans le README, \"instalation\" -> \"installation\""}
+{"label": "standard", "prompt": "script python qui lit les parquet du dossier exports, dédoublonne sur customer_id en gardant le plus récent, et charge le résultat dans bigquery"}
+{"label": "hard", "prompt": "Audite notre endpoint d'upload : on accepte des zip et on les extrait côté serveur. J'ai peur du path traversal et des zip bombs, vérifie si c'est exploitable et bouche les trous."}
+{"label": "complex", "prompt": "on hésite à ajouter du multijoueur à notre jeu de plateforme solo, le moteur est pas du tout pensé pour. évalue ce que ça implique, rollback ou serveur autoritaire, et propose une feuille de route réaliste"}
+{"label": "none", "prompt": "salut, bien dormi ? :)"}
+{"label": "search", "prompt": "dans quel job gitlab on pousse l'image docker sur le registry ?"}
+{"label": "mechanical", "prompt": "remplace les tabs par 2 espaces dans docker-compose.yml"}
+{"label": "standard", "prompt": "mets un mode sombre sur le site vitrine, toggle dans le header, choix gardé en localStorage et par défaut on suit la préférence du système"}
+{"label": "hard", "prompt": "deux paiements passent quand le client double clique, malgré la clé d'idempotence en redis. je pense que y a une fenêtre entre le get et le set, confirme et corrige proprement"}
+{"label": "complex", "prompt": "Invente-nous un format de plugins pour l'éditeur : des tiers doivent pouvoir étendre l'interface et les exports sans compromettre la sécurité ni nous bloquer sur l'api pendant 10 ans. Rien n'est décidé, à toi de cadrer."}
+{"label": "none", "prompt": "hmm pas sûr, pourquoi tu dis ça ?"}
+{"label": "search", "prompt": "je cherche l'endroit ou le niveau de difficulté modifie les pv des boss, tu peux me donner le fichier et la ligne"}
+{"label": "mechanical", "prompt": "supprime le fichier old_helpers.rb, il est plus importé nulle part"}
+{"label": "standard", "prompt": "ajoute une route GET /health qui vérifie la bdd et redis, renvoie 503 si l'un des deux répond pas, et branche la sur la readiness probe du chart helm"}
+{"label": "hard", "prompt": "depuis la migration kotlin coroutines l'appli crash au hasard en rotation d'écran, stacktrace illisible, juste un JobCancellationException. ça touche 2% des sessions, remonte à l'origine"}
+{"label": "complex", "prompt": "nos trois applis (web, ios, android) réimplémentent chacune les mêmes règles tarifaires et ça diverge tout le temps. quelle stratégie pour unifier ça sur l'année, sachant qu'on peut pas arrêter les livraisons ?"}
+{"label": "none", "prompt": "parfait, continue comme ça"}
