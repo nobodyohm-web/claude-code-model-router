@@ -3,14 +3,14 @@
   "owner": { "name": "nobodyohm", "url": "https://github.com/nobodyohm-web" },
   "metadata": {
     "description": "The Guided Model Router — route every task to the cheapest sufficient Claude tier, and prove it.",
-    "version": "3.0.0"
+    "version": "3.1.0"
   },
   "plugins": [
     {
       "name": "model-router",
       "source": "./",
       "description": "Active model & effort router: per-turn routing hints, pinned-subagent enforcement, and a /router-stats report built on measured subagent tokens.",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "category": "productivity",
       "keywords": ["router", "tokens", "cost", "subagents", "haiku", "opus", "fable"]
     }

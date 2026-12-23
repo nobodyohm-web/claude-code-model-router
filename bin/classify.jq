@@ -1,8 +1,9 @@
-# Input: shipped config, user config, rules, hook JSON. Output, one per line:
+include "features";
+# Input: shipped config, user config, rules, model, hook JSON. Output, one per line:
 #   1. the ledger line, or empty   2. the hook output, or empty   3. the tier or "ambiguous"
 #   4. "fallback" when the optional Haiku call should decide      5. the scores, for --explain
 # $forced is the tier chosen by that call, $prefix is the plugin namespace of the agents.
-input as $shipped | input as $user | input as $rules | input as $hook
+input as $shipped | input as $user | input as $rules | input as $model | input as $hook
 | ($shipped * $user) as $c
 | ($hook.prompt // "" | tostring) as $prompt
 | ($prompt | if length > 6000 then .[:4000] + " " + .[-2000:] else . end | gsub("\\s+"; " ")) as $text
@@ -18,9 +19,13 @@ input as $shipped | input as $user | input as $rules | input as $hook
   | (if $chars > 1200 then map(if .tier == "complex" then .score += 2 elif .tier == "hard" then .score += 1 else . end) else . end)
   | . as $scores
   | sort_by(-.score) as $s
+  # The model reads short prompts, the kind it was trained on. Longer ones are left to the patterns.
+  | (if $chars <= 600 then $prompt | predict($model) else null end) as $guess
   | (if $forced != "" then $forced
+     elif $guess then (if $guess[0].p >= $c.classifier.min_confidence then $guess[0].class else null end)
      elif $s[0].score > 0 and $s[0].score - $s[1].score >= $c.classifier.confidence_margin then $s[0].tier
-     else null end) as $tier
+     else null end) as $verdict
+  | (if $verdict == "none" then null else $verdict end) as $tier   # "none": no advice is needed
   | $c.tiers[$tier // ""] as $t
   | ((if ($rules.effort_signals.up | hits) > 0 then 1 else 0 end)
      - (if ($rules.effort_signals.down | hits) > 0 then 1 else 0 end)) as $step
@@ -42,6 +47,6 @@ input as $shipped | input as $user | input as $rules | input as $hook
             + " (" + $pick.model + " · " + $pick.effort + "). This is a heuristic suggestion: follow the model-router policy, and ignore it if it is wrong or the task is a trivial one-off.") } } | tojson
      else "" end),
     ($tier // "ambiguous"),
-    (if $tier == null and $c.classifier.haiku_fallback then "fallback " + $c.classifier.fallback_model else "" end),
-    ($scores | map("\(.tier)=\(.score)") | join(" "))
+    (if $verdict == null and $c.classifier.haiku_fallback then "fallback " + $c.classifier.fallback_model else "" end),
+    (if $guess then $guess | map("\(.class)=\(.p * 100 | round)%") else $scores | map("\(.tier)=\(.score)") end | join(" "))
   end

@@ -4,6 +4,23 @@ All notable changes to the Guided Model Router are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] — 2026-12-23
+
+### Changed
+- **Prompts up to 600 characters are now read by a small trained model** instead of patterns.
+  On held-out prompts written by another model family it finds 78% of the useful ones
+  instead of 39%, with 62 right hints out of 63. It runs inside the same jq call.
+- Conversation ("yes, keep it", feedback, questions about the assistant) is a class of its
+  own and gets no hint, nor a call to the optional Haiku fallback.
+- New setting `classifier.min_confidence`. `confidence_margin` now applies to long prompts only.
+
+### Added
+- `tools/train.py` and `tools/corpus/`, to retrain the model with the standard library only.
+  Held-out prompts are checked in CI.
+
+### Known limits
+- Some short design questions in French that 3.0 recognised get no hint.
+
 ## [3.0.0] — 2026-12-23
 
 Measured routing, current models, and Windows support.
@@ -99,6 +116,7 @@ Active routing, shipped as a plugin.
 - **Plugin packaging** (`.claude-plugin/`), config-driven model IDs, English and
   French stubs, and a bats + shellcheck CI pipeline.
 
+[3.1.0]: https://github.com/nobodyohm-web/claude-code-model-router/releases/tag/v3.1.0
 [3.0.0]: https://github.com/nobodyohm-web/claude-code-model-router/releases/tag/v3.0.0
 [2.2.0]: https://github.com/nobodyohm-web/claude-code-model-router/releases/tag/v2.2.0
 [2.1.0]: https://github.com/nobodyohm-web/claude-code-model-router/releases/tag/v2.1.0

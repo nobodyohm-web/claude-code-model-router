@@ -42,7 +42,7 @@ git clone https://github.com/nobodyohm-web/claude-code-model-router && cd claude
 ## What it does
 
 1. **At session start**, the plugin adds a short routing policy (about 20 lines).
-2. **On each prompt**, a local script looks for signals ("where is", "race condition", "make a plan") in English and French, and adds a one-line hint. An unclear prompt gets no hint.
+2. **On each prompt**, a small word model (English and French, no network, about 0.07 s) guesses the kind of work and adds a one-line hint. An unclear prompt gets no hint. Prompts above 600 characters are matched against [patterns](config/rules.json) instead.
 3. **When a subagent stops**, a script reads its transcript and records the model that answered and its tokens.
 
 Words like "quickly" or "carefully" also move the effort by one step: a well-scoped hard task goes to `deep-opus-medium`, a delicate standard one to `worker-sonnet-high`.
@@ -72,7 +72,7 @@ Put your settings in `~/.claude/router/config.json`. They are merged over [the d
 ```json
 {
   "locale": "fr",
-  "classifier": { "confidence_margin": 3 },
+  "classifier": { "min_confidence": 0.75 },
   "telemetry": { "enabled": false }
 }
 ```
@@ -82,7 +82,8 @@ Put your settings in `~/.claude/router/config.json`. They are merged over [the d
 | `locale` | `en` | language of the policy added by the plugin: `en` or `fr` |
 | `inject_policy` | `true` | add the policy at session start (plugin) |
 | `classifier.enabled` | `true` | turn hints and policy off without uninstalling |
-| `classifier.confidence_margin` | `2` | how clear a match must be before a hint is given |
+| `classifier.min_confidence` | `0.6` | how sure the model must be before a hint is given, from 0 to 1 |
+| `classifier.confidence_margin` | `2` | the same for long prompts: lead of the best pattern match |
 | `classifier.haiku_fallback` | `false` | let a small Haiku call decide unclear prompts (see Privacy) |
 | `telemetry.enabled` | `true` | write the usage records |
 | `stats.baseline_model` | `claude-opus-5-6` | model used for the comparison |
@@ -95,6 +96,17 @@ The model and effort of a tier are set in its agent file, in `agents/`.
 Everything runs on your machine. The records in `~/.claude/router/` hold dates, session ids, tiers, models, token counts and the length of your prompts, never their text.
 
 One option changes that: with `haiku_fallback` on and `ANTHROPIC_API_KEY` set, unclear prompts are sent to the Anthropic API, billed to your key, with a six-second limit. It is off by default.
+
+## How good are the hints?
+
+| Test prompts, never used for training | Hints right, 3.0 | Hints right, 3.1 | Useful prompts found, 3.0 | 3.1 |
+|---|---|---|---|---|
+| 120 written by Claude | 24 of 29 | 93 of 93 | 24% | 93% |
+| 94 written by Gemma | 31 of 33 | 62 of 63 | 39% | 78% |
+
+The training prompts are synthetic and were written by Claude, so the second row is the more honest one. Real conversations are harder: in long chats with a general assistant, where few messages ask for coding work, hints are rare and about half of them are not useful. Ignore a hint that looks wrong, or raise `min_confidence`.
+
+To teach it your own wording, add lines to `tools/corpus/train.jsonl` and run `python3 tools/train.py`.
 
 ## Development
 

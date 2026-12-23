@@ -32,7 +32,7 @@
         },
         "confidence_margin": {
           "type": "integer",
-          "description": "minimum lead of the top tier"
+          "description": "longer prompts: minimum lead of the top tier"
         },
         "haiku_fallback": {
           "type": "boolean",
@@ -40,6 +40,10 @@
         },
         "fallback_model": {
           "type": "string"
+        },
+        "min_confidence": {
+          "type": "number",
+          "description": "prompts up to 600 characters: how sure the model must be before a hint is given, from 0 to 1"
         }
       }
     },
