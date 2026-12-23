@@ -76,9 +76,8 @@ user_config() { printf '%s' "$1" > "$DATA/config.json"; }
   [ "$status" -eq 0 ]; [ -z "$output" ]
   user_config '{ broken'
   tier "where is the auth token validated" search
-  mkdir "$BATS_TEST_TMPDIR/nojq"
-  for t in bash cat dirname tr head grep; do ln -s "$(command -v $t)" "$BATS_TEST_TMPDIR/nojq/$t"; done
-  run env PATH="$BATS_TEST_TMPDIR/nojq" bash "$ROOT/bin/classify.sh" --prompt "where is the auth token validated"
+  command() { [ "${2:-}" = jq ] && return 1; builtin command "$@"; }; export -f command   # hide jq
+  run "$ROOT/bin/classify.sh" --prompt "where is the auth token validated"
   [ "$status" -eq 0 ]; [ "$output" = "ambiguous" ]
 }
 
